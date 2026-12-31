@@ -185,7 +185,7 @@ function home(){
     <div class="stat" style="margin-top:10px;color:var(--mute)"><span>À réviser aujourd'hui : <b style="color:var(--ko)">${due}</b></span><span>Nouveaux : <b>${nw}</b></span></div>
   </div>
   <h2>Niveau</h2>
-  <div class="chips">${[1,2,3,4,5,6].map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">${x}급</button>`).join('')}<button class="chip ${g===0?'on':''}" data-g="0">Tous niveaux</button></div>
+  <div class="chips"><button class="chip ${g===0?'on':''}" data-g="0">Tous niveaux</button>${[1,2,3,4,5,6].map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">${x}급</button>`).join('')}</div>
   <h2>Thème</h2>
   <div class="chips">${topicChips}</div>
   <div class="grid">
