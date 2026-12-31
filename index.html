@@ -87,7 +87,7 @@ const RANK_URL = "https://script.google.com/macros/s/AKfycbwqlU2rhq-1VXG2tup3wMx
 const LS = {get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let S = { grade: LS.get('cv_grade',1), topic: LS.get('cv_topic','전체'), mode:null, data:{}, src:{}, prog: LS.get('cv_prog',{}), streak: LS.get('cv_streak',{last:'',n:0}), me: LS.get('cv_me',null), pend: LS.get('cv_pend',0), rank: LS.get('cv_rank',{}) };
 function uid(){return Math.random().toString(36).slice(2,8).toUpperCase()}
-const FLOWERS=["무궁화","진달래","개나리","동백","목련","벚꽃","연꽃","매화","국화","해바라기","수국","민들레","철쭉","백합","장미","수선화","나팔꽃","코스모스","봉선화","능소화","작약","모란","제비꽃","할미꽃","라일락","튤립","안개꽃","금잔화","산수유","유채꽃"];
+const FLOWERS=["장미","튤립","백합","해바라기","민들레","국화","수국","라일락","수선화","제비꽃","연꽃","벚꽃","매화","목련","동백","모란","코스모스","데이지","카네이션","재스민","난초","아이리스","라벤더","양귀비","무궁화","진달래"];
 function randomNick(){return FLOWERS[Math.floor(Math.random()*FLOWERS.length)]+' '+(10+Math.floor(Math.random()*90))}
 const app = document.getElementById('app');
 const key = (g,no)=>g+'-'+no;
