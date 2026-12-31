@@ -34,7 +34,7 @@ button:disabled{opacity:.45}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;color:var(--ink)}
 .tile b{display:block;font-size:15px;margin-bottom:2px}.tile span{font-size:12px;color:var(--mute)}
-.bar{height:8px;background:#eee9df;border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--ok))}
+.bar{height:8px;background:#eee9df;border-radius:99px;overflow:hidden;position:relative}.lvbar::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:2px;background:var(--ink);opacity:.5}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--p),var(--ok))}
 h2{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.6px}
 .flash{min-height:300px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer;user-select:none}
 .ko{}
@@ -71,7 +71,11 @@ a{color:var(--p)}
 /* ====== CONFIG ====== */
 const TOPICS = ["개인 신상","주거와 환경","일상생활","쇼핑","식음료","공공 서비스","여가와 오락","일과 직업","대인 관계","건강","기후","여행","교통","교육","사회","예술","전문 분야","일반"];
 const TOPIC_FR = {"개인 신상":"Identité & famille","주거와 환경":"Logement & environnement","일상생활":"Vie quotidienne","쇼핑":"Shopping","식음료":"Nourriture & boissons","공공 서비스":"Services publics","여가와 오락":"Loisirs","일과 직업":"Travail","대인 관계":"Relations","건강":"Santé & corps","기후":"Météo & saisons","여행":"Voyage","교통":"Transports & lieux","교육":"Études","사회":"Société","예술":"Arts","전문 분야":"Domaines spécialisés","일반":"Général"};
-const INTERVALS = [0, 1, 3, 7, 14, 30, 60]; // jours par niveau de mémorisation
+// Planification type Anki (SM-2) : étapes d'apprentissage dans la session, puis intervalles × facilité (2.5)
+const OLD_INTERVALS=[0,1,3,7,14,30,60];
+const EASY_IVL=4, GRAD_IVL=1, EASE0=2.5, EASE_MIN=1.3, ACQ_IVL=4;
+function lvOf(p){ if(!p||p.state==='new'||p.state===undefined&&!p.ivl) return 0; if(p.state==='learn'||p.state==='relearn') return 1; const i=p.ivl||0; return i>=60?6:i>=21?5:i>=10?4:i>=ACQ_IVL?3:2 }
+function isAcq(p){ return p.state==='review'&&(p.ivl||0)>=ACQ_IVL }
 const RANK_URL = "https://script.google.com/macros/s/AKfycbwqlU2rhq-1VXG2tup3wMxyO7_cTnQeTatt074Mdy9ndA7SFLkqlMST0FD2OBYh6JlYhA/exec";
 
 /* ====== STATE ====== */
@@ -99,17 +103,38 @@ function loadGrade(g){
 }
 function preloadAll(){ [1,2,3,4,5,6].filter(g=>g!==S.grade).forEach(g=>loadGrade(g)); }
 /* ====== PROGRESS ====== */
-function P(it){return S.prog[key(it.g,it.no)]||{lv:0,due:0,ok:0,ko:0}}
+function P(it){
+  let p=S.prog[key(it.g,it.no)]; if(!p) return {state:'new',ivl:0,ease:EASE0,step:0,due:0,ok:0,ko:0,lv:0};
+  if(p.state===undefined){ // migration depuis l'ancien système de niveaux
+    const lv=p.lv||0; p.state=lv===0?(p.last?'learn':'new'):'review'; p.ivl=OLD_INTERVALS[lv]||0; p.ease=EASE0; p.step=0; p.lv=lvOf(p);
+  }
+  return p;
+}
 function mark(it,good,self){
-  const p=P(it); p.ok+=good?1:0; p.ko+=good?0:1;
-  if(good) p.lv = self ? Math.max(p.lv,3) : Math.min(p.lv+1, INTERVALS.length-1);
-  else p.lv = Math.min(p.lv,1);
-  p.due = dayNum(today()) + INTERVALS[p.lv]; p.last=today();
+  const p=P(it), n=dayNum(today()); p.ok+=good?1:0; p.ko+=good?0:1; let requeue=false;
+  if(p.state==='new'||p.state==='learn'||p.state==='relearn'){
+    if(good&&self){ p.state='review'; p.ivl=EASY_IVL; p.step=0; p.due=n+p.ivl; }           // Je sais = Easy → 4 jours
+    else if(good){ const need=p.state==='relearn'?1:2; p.step=(p.step||0)+1; if(p.step>=need){ p.ivl=p.state==='relearn'?1:GRAD_IVL; p.state='review'; p.step=0; p.due=n+p.ivl } else { p.state='learn'; requeue=true; p.due=n } }
+    else { p.state=p.state==='relearn'?'relearn':'learn'; p.step=0; requeue=true; p.due=n; }
+  } else { // review
+    if(good&&self){ p.ivl=Math.max(p.ivl+1,Math.round(p.ivl*p.ease*1.3)); p.ease=+(p.ease+0.15).toFixed(2); p.due=n+p.ivl; }
+    else if(good){ p.ivl=Math.max(p.ivl+1,Math.round(p.ivl*p.ease)); p.due=n+p.ivl; }
+    else { p.ease=Math.max(EASE_MIN,+(p.ease-0.2).toFixed(2)); p.state='relearn'; p.step=0; p.lapses=(p.lapses||0)+1; p.ivl=1; requeue=true; p.due=n; }
+  }
+  p.lv=lvOf(p); p.last=today();
   S.prog[key(it.g,it.no)]=p; LS.set('cv_prog',S.prog); touchStreak();
   const pts=self?1:(good?3:1); S.pend+=pts; LS.set('cv_pend',S.pend); Q.pts=(Q.pts||0)+pts;
   const el=document.createElement('div'); el.className='pop'; el.style.color=good?'var(--ok)':'var(--acc)'; el.textContent='+'+pts+' pt'+(pts>1?'s':''); document.body.appendChild(el); setTimeout(()=>el.remove(),900);
   const pill=app.querySelector('#spts'); if(pill) pill.textContent=Q.pts+' pts';
+  // étape d'apprentissage : le mot revient plus tard dans la même session (comme les 10 min d'Anki)
+  if(requeue&&Q.items&&Q.items.length&&Q.mode){ Q.rq=Q.rq||{}; const k=key(it.g,it.no); if((Q.rq[k]||0)<2){ Q.rq[k]=(Q.rq[k]||0)+1; const pos=Math.min(Q.items.length,Q.i+1+3+Math.floor(Math.random()*3)); Q.items.splice(pos,0,it); } }
 }
+function touchStreak(){const t=today(); if(S.streak.last===t) return; const y=new Date(Date.now()-864e5).toISOString().slice(0,10); S.streak={last:t,n:S.streak.last===y?S.streak.n+1:1}; LS.set('cv_streak',S.streak)}
+function pool(){ if(S.grade===0){ return [1,2,3,4,5,6].flatMap(g=>S.data[g]||[]) } return S.data[S.grade]||[] }
+function deck(){const d=pool(); return S.topic==='전체'?d:d.filter(x=>x.tp===S.topic)}
+function dueItems(){const n=dayNum(today()); return deck().filter(x=>{const p=P(x);return p.state!=='new'&&p.due<=n})}
+function newItems(){return deck().filter(x=>P(x).state==='new')}
+function learned(d){return d.filter(x=>isAcq(P(x))).length}
 /* ====== RANKING ====== */
 let sending=null;
 async function sendScore(){
@@ -118,7 +143,7 @@ async function sendScore(){
   sending=(async()=>{try{await sendScore_()}finally{sending=null}})(); return sending;
 }
 async function sendScore_(){
-  const pts=S.pend, learnedAll=Object.values(S.prog).filter(p=>p.lv>=3).length;
+  const pts=S.pend, learnedAll=Object.values(S.prog).filter(p=>p.state==='review'&&(p.ivl||0)>=ACQ_IVL).length;
   try{
     const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:S.me.id,nick:S.me.nick,cls:S.me.cls,grade:S.grade||1,learned:learnedAll,pts})});
     const j=await r.json(); if(j.ok){S.pend=Math.max(0,S.pend-pts);LS.set('cv_pend',S.pend);delete S.rank[S.me.cls+':week'];delete S.rank[S.me.cls+':all'];LS.set('cv_rank',S.rank)}
@@ -166,12 +191,6 @@ function rankView(scope){
   draw(cached,true);
   (async()=>{await sendScore(); const j=await fetchRank(scope); if(j) draw(j,false); else draw(cached,false)})();
 }
-function touchStreak(){const t=today(); if(S.streak.last===t) return; const y=new Date(Date.now()-864e5).toISOString().slice(0,10); S.streak={last:t,n:S.streak.last===y?S.streak.n+1:1}; LS.set('cv_streak',S.streak)}
-function pool(){ if(S.grade===0){ return [1,2,3,4,5,6].flatMap(g=>S.data[g]||[]) } return S.data[S.grade]||[] }
-function deck(){const d=pool(); return S.topic==='전체'?d:d.filter(x=>x.tp===S.topic)}
-function dueItems(){const n=dayNum(today()); return deck().filter(x=>{const p=P(x);return p.lv>0&&p.due<=n})}
-function newItems(){return deck().filter(x=>P(x).lv===0&&!P(x).last)}
-function learned(d){return d.filter(x=>P(x).lv>=3).length}
 
 /* ====== VIEWS ====== */
 function home(){
@@ -202,22 +221,23 @@ function home(){
   <div class="card" style="margin-top:18px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b style="color:var(--ink)">💡 Comment utiliser l'appli</b><span>▼</span></div>
     <ol id="howb" style="margin:8px 0 0;padding-left:18px;display:none">
-      <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis (vérifié dans 7 jours). <b>Pas encore</b> → à apprendre.</li>
-      <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : 3 bonnes réponses espacées (J+1, J+3) → acquis. Une erreur → on repart du début.</li>
+      <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis (vérifié dans 4 jours). <b>Pas encore</b> → à apprendre.</li>
+      <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : ils reviennent à intervalles croissants (le jour même, J+1, J+3…) jusqu'à être acquis.</li>
       <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
     </ol>
     <div id="howp" style="margin-top:6px;display:none">
       <p style="margin:0 0 8px">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</p>
-      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation, de 0 à 6. Elle monte d'un cran à chaque bonne réponse, mais seulement quand le mot revient en révision :</p>
+      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = sa mémorisation (méthode Anki). Le trait au milieu = <b>acquis</b>.</p>
       <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
-        <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">niveau 1</td><td><div class="bar" style="height:4px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px;white-space:nowrap">1<sup>re</sup> bonne réponse → revient le lendemain</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 2</td><td><div class="bar" style="height:4px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px">→ revient 3 jours après</td></tr>
-        <tr><td style="padding:2px 6px 2px 0"><b>niveau 3</b></td><td><div class="bar" style="height:4px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px"><b>acquis</b> (ou <b>Je sais</b> en flashcard) → 7 jours</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 4</td><td><div class="bar" style="height:4px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px">→ 14 jours</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 5</td><td><div class="bar" style="height:4px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px">→ 30 jours</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 6</td><td><div class="bar" style="height:4px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px">mémoire à long terme → 60 jours</td></tr>
+        <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">nouveau</td><td style="width:34%"><div class="bar lvbar" style="height:5px"><i style="width:0%"></i></div></td><td style="padding:2px 0 2px 8px">jamais vu</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">en cours</td><td><div class="bar lvbar" style="height:5px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px">2 bonnes réponses dans la session → revient demain</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">1–3 jours</td><td><div class="bar lvbar" style="height:5px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px">chaque bonne réponse multiplie l'intervalle par 2,5</td></tr>
+        <tr><td style="padding:2px 6px 2px 0"><b>acquis</b></td><td><div class="bar lvbar" style="height:5px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px">intervalle ≥ 4 jours (<b>Je sais</b> y mène directement)</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">10–20 j</td><td><div class="bar lvbar" style="height:5px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px">puis 20 → 50 jours…</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">21–59 j</td><td><div class="bar lvbar" style="height:5px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px"></td></tr>
+        <tr><td style="padding:2px 6px 2px 0">60 j et +</td><td><div class="bar lvbar" style="height:5px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px">mémoire à long terme</td></tr>
       </table>
-      <p style="margin:0">Une erreur ramène le mot au niveau 1. Les mots à revoir du jour apparaissent dans <b>🔁 Réviser</b> (et en priorité dans les quiz).</p>
+      <p style="margin:0">Une erreur : le mot revient tout de suite dans la session, puis repart à 1 jour, et ses intervalles grandiront un peu moins vite. Les mots du jour sont dans <b>🔁 Réviser</b> (et en priorité dans les quiz).</p>
     </div>
     <ol style="display:none">
     </ol>
@@ -252,7 +272,7 @@ function start(mode){
   else if(mode==='flash') items=shuffle(newItems()).slice(0,10);
   else if(mode==='list') return list();
   else if(mode==='flashpick') return flashPick();
-  else if(mode==='flashr'){ const due=shuffle(dueItems()); const seen=shuffle(deck().filter(x=>P(x).last&&!due.includes(x)).sort((a,b)=>P(a).lv-P(b).lv)); items=[...due,...seen].slice(0,10); mode='flash' }
+  else if(mode==='flashr'){ const due=shuffle(dueItems()); const seen=shuffle(deck().filter(x=>P(x).state!=='new'&&!due.includes(x))).sort((a,b)=>lvOf(P(a))-lvOf(P(b))); items=[...due,...seen].slice(0,10); mode='flash' }
   else if(mode==='flashm'){ const due=shuffle(dueItems()), nw=shuffle(newItems()); items=shuffle([...due.slice(0,5),...nw.slice(0,10-Math.min(5,due.length))]).slice(0,10); mode='flash' }
   else if(mode==='rank') return rankView('week');
   else { let d=deck(); if(mode==='guide') d=d.filter(gdMatch); const due=shuffle(dueItems().filter(x=>d.includes(x))), nw=shuffle(newItems().filter(x=>d.includes(x))), rest=shuffle(d.filter(x=>!due.includes(x)&&!nw.includes(x))); items=[...due,...nw,...rest].slice(0,10) }
@@ -343,7 +363,7 @@ function finish(){
 let LF={know:'all',lang:'both'};
 function list(){
   let d=deck();
-  if(LF.know==='known') d=d.filter(x=>P(x).lv>=3); else if(LF.know==='learning') d=d.filter(x=>P(x).lv>0&&P(x).lv<3); else if(LF.know==='new') d=d.filter(x=>P(x).lv===0);
+  if(LF.know==='known') d=d.filter(x=>isAcq(P(x))); else if(LF.know==='learning') d=d.filter(x=>P(x).state!=='new'&&!isAcq(P(x))); else if(LF.know==='new') d=d.filter(x=>P(x).state==='new');
   const chip=(g,v,t)=>`<button class="chip ${LF[g]===v?'on':''}" data-f="${g}" data-v="${v}">${t}</button>`;
   app.innerHTML=head(TITLES.list,`<span class="pill">${d.length} mots</span>`)+`
   <div class="chips" style="margin:4px 0 6px">${chip('know','all','Tous')}${chip('know','known','Acquis')}${chip('know','learning','En cours')}${chip('know','new','Pas encore vus')}</div>
@@ -351,13 +371,13 @@ function list(){
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
   (d.length?d.map((x,i)=>{const p=P(x), ko=LF.lang!=='fr', fr=LF.lang!=='ko';
     return `<div class="card lrow" data-i="${i}" style="padding:12px 16px;margin:6px 0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer" class="ltxt"><b style="font-size:19px" data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute);cursor:pointer" class="ltxt">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="bar lbar" style="height:4px;flex:1"><i style="width:${Math.round(100*p.lv/(INTERVALS.length-1))}%"></i></div><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="bar lbar lvbar" style="height:5px;flex:1"><i style="width:${Math.round(100*lvOf(p)/6)}%"></i></div><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
    :'<div class="card sub" style="text-align:center">Aucun mot dans cette sélection</div>');
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{LF[b.dataset.f]=b.dataset.v;list()});
   app.querySelectorAll('.lrow').forEach(r=>{
     const it=d[+r.dataset.i];
     r.querySelectorAll('.ltxt').forEach(t=>t.onclick=()=>{const hs=[...r.querySelectorAll('[data-h]')]; const anyHid=hs.some(e=>e.classList.contains('hid')); hs.forEach(e=>{ if(anyHid) e.classList.remove('hid'); else if((LF.lang==='ko'&&e.dataset.l==='fr')||(LF.lang==='fr'&&e.dataset.l==='ko')) e.classList.add('hid') })});
-    const rate=good=>{ mark(it,good,1); const p=P(it); r.querySelector('.lbar i').style.width=Math.round(100*p.lv/(INTERVALS.length-1))+'%'; r.querySelectorAll('[data-h]').forEach(e=>e.classList.remove('hid')); r.style.background=good?'#eaf7f1':'#fdeef0'; setTimeout(()=>r.style.background='',600) };
+    const rate=good=>{ mark(it,good,1); const p=P(it); r.querySelector('.lbar i').style.width=Math.round(100*lvOf(p)/6)+'%'; r.querySelectorAll('[data-h]').forEach(e=>e.classList.remove('hid')); r.style.background=good?'#eaf7f1':'#fdeef0'; setTimeout(()=>r.style.background='',600) };
     r.querySelector('.lyes').onclick=e=>{e.stopPropagation();rate(true)};
     r.querySelector('.lno').onclick=e=>{e.stopPropagation();rate(false)};
   });
