@@ -337,12 +337,19 @@ function list(){
   <div class="chips" style="margin:4px 0 6px">${chip('know','all','Tous')}${chip('know','known','Acquis')}${chip('know','learning','En cours')}${chip('know','new','Pas encore vus')}</div>
   <div class="chips" style="margin:0 0 10px">${chip('lang','both','🇰🇷 + 🇫🇷')}${chip('lang','ko','🇰🇷 seul')}${chip('lang','fr','🇫🇷 seul')}</div>
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
-  (d.length?d.map(x=>{const p=P(x), ko=LF.lang!=='fr', fr=LF.lang!=='ko';
-    return `<div class="card lrow" style="padding:12px 16px;margin:6px 0;cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:19px" data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute)">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div><div class="bar" style="height:4px;margin-top:8px"><i style="width:${Math.round(100*p.lv/(INTERVALS.length-1))}%"></i></div></div>`}).join('')
+  (d.length?d.map((x,i)=>{const p=P(x), ko=LF.lang!=='fr', fr=LF.lang!=='ko';
+    return `<div class="card lrow" data-i="${i}" style="padding:12px 16px;margin:6px 0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer" class="ltxt"><b style="font-size:19px" data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute);cursor:pointer" class="ltxt">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="bar lbar" style="height:4px;flex:1"><i style="width:${Math.round(100*p.lv/(INTERVALS.length-1))}%"></i></div><button class="ghost lno" style="padding:5px 10px;font-size:12px;color:var(--ko)">Pas encore</button><button class="ghost lyes" style="padding:5px 10px;font-size:12px;color:var(--ok)">Je sais</button></div></div>`}).join('')
    :'<div class="card sub" style="text-align:center">Aucun mot dans cette sélection</div>');
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{LF[b.dataset.f]=b.dataset.v;list()});
-  app.querySelectorAll('.lrow').forEach(r=>r.onclick=()=>{const hs=[...r.querySelectorAll('[data-h]')].filter(e=>e.dataset.m!==undefined||true); const anyHid=hs.some(e=>e.classList.contains('hid')); hs.forEach(e=>{ if(anyHid) e.classList.remove('hid'); else if((LF.lang==='ko'&&e.dataset.l==='fr')||(LF.lang==='fr'&&e.dataset.l==='ko')) e.classList.add('hid') })});
-  app.querySelector('#back').onclick=home; window.scrollTo(0,0);
+  app.querySelectorAll('.lrow').forEach(r=>{
+    const it=d[+r.dataset.i];
+    r.querySelectorAll('.ltxt').forEach(t=>t.onclick=()=>{const hs=[...r.querySelectorAll('[data-h]')]; const anyHid=hs.some(e=>e.classList.contains('hid')); hs.forEach(e=>{ if(anyHid) e.classList.remove('hid'); else if((LF.lang==='ko'&&e.dataset.l==='fr')||(LF.lang==='fr'&&e.dataset.l==='ko')) e.classList.add('hid') })});
+    const rate=good=>{ mark(it,good,1); const p=P(it); r.querySelector('.lbar i').style.width=Math.round(100*p.lv/(INTERVALS.length-1))+'%'; r.querySelectorAll('[data-h]').forEach(e=>e.classList.remove('hid')); r.style.background=good?'#eaf7f1':'#fdeef0'; setTimeout(()=>r.style.background='',600) };
+    r.querySelector('.lyes').onclick=e=>{e.stopPropagation();rate(true)};
+    r.querySelector('.lno').onclick=e=>{e.stopPropagation();rate(false)};
+  });
+  app.querySelector('#back').onclick=()=>{sendScore();home()}; window.scrollTo(0,0);
 }
 /* ====== BOOT ====== */
 try{for(let g=1;g<=6;g++)localStorage.removeItem('cv_data_'+g)}catch(e){}
