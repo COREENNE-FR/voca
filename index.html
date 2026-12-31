@@ -230,8 +230,9 @@ function home(){
     <ol id="howb" style="margin:8px 0 0;padding-left:18px;display:none">
       <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis, mais il sera vérifié 7 jours plus tard : raté, il repart au niveau 1. <b>Pas encore</b> → à apprendre.</li>
       <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : ils reviennent à intervalles croissants (le jour même, puis 1 et 3 jours après) jusqu'à être acquis.</li>
-      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules).</li>
+      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules). Cinq à dix minutes suffisent.</li>
     </ol>
+    <p style="margin:8px 0 0;display:none" id="howi">📱 <b>Astuce</b> : ajoutez cette page à l'écran d'accueil de votre téléphone (Safari : Partager → « Sur l'écran d'accueil » · Chrome : menu ⋮ → « Ajouter à l'écran d'accueil »). Elle s'ouvrira comme une application.</p>
     <div id="howp" style="margin-top:6px;display:none">
       <p style="margin:0">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>. Votre progression est sauvegardée en ligne à chaque session : avec votre code (👤 Modifier), vous la retrouvez sur un autre téléphone.</p>
     </div>
@@ -275,7 +276,7 @@ function home(){
   app.querySelector('#me').onclick=()=>profileView(false);
   app.querySelector('#memt').onclick=()=>{const b=app.querySelector('#memb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#memt span').textContent=v?'▲':'▼'};
   app.querySelector('#abt').onclick=()=>{const b=app.querySelector('#abb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
-  app.querySelector('#howt').onclick=()=>{const b=app.querySelector('#howb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
+  app.querySelector('#howt').onclick=()=>{const b=app.querySelector('#howb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howi').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
 }
 
 let Q={items:[],i:0,ok:0,mode:''};
