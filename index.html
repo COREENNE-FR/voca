@@ -198,20 +198,20 @@ function home(){
     <button class="tile" data-m="list"><b>📋 Liste</b><span>tous les mots du thème</span></button>
   </div>
   <div class="src"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
-  <div class="card" style="padding:12px 16px;margin:18px 0 0">
-    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b>💡 Comment utiliser l'appli</b><span class="sub">${LS.get('cv_how',0)?'▲':'▼'}</span></div>
-    <ol id="howb" class="sub" style="margin:8px 0 0;padding-left:18px;line-height:1.6;${LS.get('cv_how',0)?'':'display:none'}">
+  <div class="card" style="margin-top:18px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
+    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b style="color:var(--ink)">💡 Comment utiliser l'appli</b><span>▼</span></div>
+    <ol id="howb" style="margin:8px 0 0;padding-left:18px;display:none">
       <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis (vérifié dans 7 jours). <b>Pas encore</b> → à apprendre.</li>
       <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : 3 bonnes réponses espacées (J+1, J+3) → acquis. Une erreur → on repart du début.</li>
       <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
     </ol>
-    <div class="sub" id="howp" style="margin-top:6px;${LS.get('cv_how',0)?'':'display:none'}">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</div>
+    <div id="howp" style="margin-top:6px;display:none">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</div>
     <ol style="display:none">
     </ol>
   </div>
   <div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
-    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="abt"><b style="color:var(--ink)">ℹ️ D'où viennent ces 10 635 mots ?</b><span>${LS.get('cv_abt',0)?'▲':'▼'}</span></div>
-    <div id="abb" style="${LS.get('cv_abt',0)?'':'display:none'};margin-top:8px">
+    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="abt"><b style="color:var(--ink)">ℹ️ D'où viennent ces 10 635 mots ?</b><span>▼</span></div>
+    <div id="abb" style="display:none;margin-top:8px">
       <p style="margin:0 0 8px">Ce n'est pas une liste faite maison. Les mots viennent de la <b>liste officielle de l'Institut national de la langue coréenne (국립국어원)</b>, publiée en 2017 dans l'étude <i>국제 통용 한국어 표준 교육과정 적용 연구 (4단계)</i> — le référentiel qui sert de base au TOPIK et aux manuels de coréen.</p>
       <p style="margin:0 0 8px"><b>Comment ont-ils été choisis ?</b> Par une méthode mixte, objective puis humaine :</p>
       <ul style="margin:0 0 8px;padding-left:18px">
@@ -228,8 +228,8 @@ function home(){
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;LS.set('cv_topic',S.topic);home()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
   app.querySelector('#me').onclick=()=>profileView(false);
-  app.querySelector('#abt').onclick=()=>{const v=!LS.get('cv_abt',0);LS.set('cv_abt',v?1:0);app.querySelector('#abb').style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
-  app.querySelector('#howt').onclick=()=>{const v=!LS.get('cv_how',0);LS.set('cv_how',v?1:0);app.querySelector('#howb').style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
+  app.querySelector('#abt').onclick=()=>{const b=app.querySelector('#abb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
+  app.querySelector('#howt').onclick=()=>{const b=app.querySelector('#howb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
   app.querySelector('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
 }
 
