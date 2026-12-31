@@ -200,6 +200,8 @@ function rankView(scope){
 }
 
 /* ====== VIEWS ====== */
+function fold(id,title,body){ return `<div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55"><div class="foldt" data-f="${id}" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer"><b style="color:var(--ink)">${title}</b><span>▼</span></div><div id="fb-${id}" style="display:none;margin-top:8px">${body}</div></div>` }
+function wireFolds(){ app.querySelectorAll('.foldt').forEach(t=>t.onclick=()=>{const b=app.querySelector('#fb-'+t.dataset.f),v=b.style.display==='none';b.style.display=v?'':'none';t.querySelector('span').textContent=v?'▲':'▼'}) }
 function home(){
   S.mode=null; const g=S.grade, d=pool(), dk=deck();
   const due=dueItems().length, nw=newItems().length;
@@ -225,23 +227,15 @@ function home(){
     <button class="tile" data-m="review" ${due?'':'disabled'}><b>🔁 Réviser</b><span>${due} mots dus aujourd'hui<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="rank" style="grid-column:1/-1;background:#fff8e1;border-color:#f1dd9a"><b>🏆 Classement</b><span>le top de la semaine</span></button>
   </div>
-  <div class="card" style="margin-top:18px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
-    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b style="color:var(--ink)">💡 Comment utiliser l'appli</b><span>▼</span></div>
-    <ol id="howb" style="margin:8px 0 0;padding-left:18px;display:none">
+  ${fold('how','💡 Comment utiliser l\'appli',`<ol style="margin:0;padding-left:18px">
       <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis, mais il sera vérifié 7 jours plus tard : raté, il repart au niveau 1. <b>Pas encore</b> → à apprendre.</li>
       <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : ils reviennent à intervalles croissants (le jour même, puis 1 et 3 jours après) jusqu'à être acquis.</li>
-      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules). Cinq à dix minutes suffisent.</li>
-    </ol>
-    <p style="margin:8px 0 0;display:none" id="howi">📱 <b>Astuce</b> : ajoutez cette page à l'écran d'accueil de votre téléphone (Safari : Partager → « Sur l'écran d'accueil » · Chrome : menu ⋮ → « Ajouter à l'écran d'accueil »). Elle s'ouvrira comme une application.</p>
-    <div id="howp" style="margin-top:6px;display:none">
-      <p style="margin:0">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>. Votre progression est sauvegardée en ligne à chaque session : avec votre code (👤 Modifier), vous la retrouvez sur un autre téléphone.</p>
-    </div>
-    <ol style="display:none">
-    </ol>
-  </div>
-  <div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
-    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="memt"><b style="color:var(--ink)">🧠 Comment fonctionne la mémorisation</b><span>▼</span></div>
-    <div id="memb" style="display:none;margin-top:8px">
+      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules).</li>
+    </ol><p style="margin:8px 0 0">Cinq à dix minutes par jour suffisent.</p>`)}
+  ${fold('pts','🏆 Points et classement',`<p style="margin:0">Toutes les activités rapportent des points : bonne réponse <b>+3</b>, essai <b>+1</b>, flashcard <b>+1</b>. Ils alimentent le <b>🏆 Classement</b> (cette semaine / depuis le début), sous votre pseudo, modifiable dans 👤 Modifier.</p>`)}
+  ${fold('inst','📱 Installer sur le téléphone',`<p style="margin:0">Ajoutez cette page à l'écran d'accueil : elle s'ouvrira comme une application, sans barre d'adresse.<br>· <b>iPhone</b> (Safari) : bouton Partager → « Sur l'écran d'accueil »<br>· <b>Android</b> (Chrome) : menu ⋮ → « Ajouter à l'écran d'accueil »</p>`)}
+  ${fold('save','💾 Sauvegarde et récupération',`<p style="margin:0">Votre progression est enregistrée sur ce téléphone et sauvegardée en ligne à chaque session. Pour la retrouver sur un autre téléphone : 👤 Modifier → « J'ai déjà un code » → entrez votre code à 6 caractères (il est affiché dans 👤 Modifier). Notez-le quelque part !</p>`)}
+  ${fold('mem','🧠 Comment fonctionne la mémorisation',`
       <p style="margin:0 0 8px">L'appli utilise la <b>répétition espacée</b> : chaque mot revient juste avant que vous l'oubliiez, et de moins en moins souvent à mesure que vous le connaissez.</p>
       <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation (0 à 6). Chaque bonne réponse monte d'un niveau ; le trait au milieu = <b>acquis</b>.</p>
       <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
@@ -252,12 +246,8 @@ function home(){
         <tr><td style="padding:2px 6px 2px 0">niveau 5</td><td><div class="bar lvbar" style="height:5px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px"><b>49 jours</b></td></tr>
         <tr><td style="padding:2px 6px 2px 0">niveau 6</td><td><div class="bar lvbar" style="height:5px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px"><b>98 jours</b>, puis tous les 98 jours</td></tr>
       </table>
-      <p style="margin:0">Une erreur, à n'importe quel niveau (même acquis) : le mot revient tout de suite dans la session et repart au niveau 1. La date du prochain passage est affichée dans la 📋 Liste.</p>
-    </div>
-  </div>
-  <div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
-    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="abt"><b style="color:var(--ink)">ℹ️ D'où viennent ces 10 635 mots ?</b><span>▼</span></div>
-    <div id="abb" style="display:none;margin-top:8px">
+      <p style="margin:0">Une erreur, à n'importe quel niveau (même acquis) : le mot revient tout de suite dans la session et repart au niveau 1. La date du prochain passage est affichée dans la 📋 Liste.</p>`)}
+  ${fold('abt','ℹ️ D\'où viennent ces 10 635 mots ?',`
       <p style="margin:0 0 8px">Ce n'est pas une liste faite maison. Les mots viennent de la <b>liste officielle de l'Institut national de la langue coréenne (국립국어원)</b>, publiée en 2017 dans l'étude <i>국제 통용 한국어 표준 교육과정 적용 연구 (4단계)</i> — le référentiel qui sert de base au TOPIK et aux manuels de coréen.</p>
       <p style="margin:0 0 8px"><b>Comment ont-ils été choisis ?</b> Par une méthode mixte, objective puis humaine :</p>
       <ul style="margin:0 0 8px;padding-left:18px">
@@ -267,16 +257,12 @@ function home(){
         <li><b>Familiarité et utilité</b> — enquêtes auprès de professeurs et d'apprenants, puis validation par un panel d'experts.</li>
       </ul>
       <p style="margin:0 0 8px"><b>Les 6 niveaux</b> ont ensuite été fixés d'après le niveau où chaque mot apparaît pour la première fois dans les manuels, sa fréquence au TOPIK et le jugement des experts : 1급 735 mots, 2급 1 100, 3급 1 655, 4급 2 200, 5급 2 365, 6급 2 580.</p>
-      <p style="margin:0">Le <b>길잡이말</b> (mot-guide) est l'expression la plus typique où le mot apparaît ; il fait partie de la liste officielle. Les traductions françaises, le classement par thème et cette application sont l'œuvre de COREENNE.FR, qui n'est pas un service de l'Institut.</p>
-    </div>
-  </div>`;
+      <p style="margin:0">Le <b>길잡이말</b> (mot-guide) est l'expression la plus typique où le mot apparaît ; il fait partie de la liste officielle. Les traductions françaises, le classement par thème et cette application sont l'œuvre de COREENNE.FR, qui n'est pas un service de l'Institut.</p>`)}`;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grade=+b.dataset.g;LS.set('cv_grade',S.grade);S.topic='전체';const need=S.grade===0?[1,2,3,4,5,6]:[S.grade];if(need.some(x=>!S.data[x])){app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement…</div>';await Promise.all(need.map(loadGrade))}home()});
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;LS.set('cv_topic',S.topic);home()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
   app.querySelector('#me').onclick=()=>profileView(false);
-  app.querySelector('#memt').onclick=()=>{const b=app.querySelector('#memb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#memt span').textContent=v?'▲':'▼'};
-  app.querySelector('#abt').onclick=()=>{const b=app.querySelector('#abb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
-  app.querySelector('#howt').onclick=()=>{const b=app.querySelector('#howb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howi').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
+  wireFolds();
 }
 
 let Q={items:[],i:0,ok:0,mode:''};
