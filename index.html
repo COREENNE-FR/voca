@@ -175,7 +175,7 @@ function learned(d){return d.filter(x=>P(x).lv>=3).length}
 function home(){
   S.mode=null; const g=S.grade, d=pool(), dk=deck();
   const due=dueItems().length, nw=newItems().length;
-  const topicChips=['전체',...TOPICS].map(t=>{const n=t==='전체'?d.length:d.filter(x=>x.tp===t).length; if(!n)return ''; return `<button class="chip ${S.topic===t?'on':''}" data-t="${esc(t)}">${t==='전체'?'Tout':esc(TOPIC_FR[t]||t)}<small>${n}</small></button>`}).join('');
+  const topicChips=['전체',...TOPICS].map(t=>{const n=t==='전체'?d.length:d.filter(x=>x.tp===t).length; if(!n)return ''; return `<button class="chip ${S.topic===t?'on':''}" data-t="${esc(t)}">${t==='전체'?'Tous thèmes':esc(TOPIC_FR[t]||t)}<small>${n}</small></button>`}).join('');
   app.innerHTML=`
   <header><h1><span>COREENNE.FR</span> · Vocabulaire TOPIK</h1><div class="pill" title="Jours d'affilée">🔥 ${S.streak.n} ${S.streak.n>1?'jours':'jour'} de suite</div></header>
   <div class="sub" style="display:flex;justify-content:space-between"><span>👤 ${esc(S.me.nick)}</span><button class="back" id="me" style="font-size:13px;padding:0">Modifier</button></div>
