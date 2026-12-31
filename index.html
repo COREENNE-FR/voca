@@ -80,7 +80,7 @@ const SHEETS = {
 const TOPICS = ["개인 신상","주거와 환경","일상생활","쇼핑","식음료","공공 서비스","여가와 오락","일과 직업","대인 관계","건강","기후","여행","교통","교육","사회","예술","전문 분야","일반"];
 const TOPIC_FR = {"개인 신상":"Identité & famille","주거와 환경":"Logement & environnement","일상생활":"Vie quotidienne","쇼핑":"Shopping","식음료":"Nourriture & boissons","공공 서비스":"Services publics","여가와 오락":"Loisirs","일과 직업":"Travail","대인 관계":"Relations","건강":"Santé & corps","기후":"Météo & saisons","여행":"Voyage","교통":"Transports & lieux","교육":"Études","사회":"Société","예술":"Arts","전문 분야":"Domaines spécialisés","일반":"Général"};
 const INTERVALS = [0, 1, 3, 7, 14, 30, 60]; // jours par niveau de mémorisation
-const CACHE_MIN = 10;
+const CACHE_MIN = 30;
 const RANK_URL = "https://script.google.com/macros/s/AKfycbwqlU2rhq-1VXG2tup3wMxyO7_cTnQeTatt074Mdy9ndA7SFLkqlMST0FD2OBYh6JlYhA/exec";
 
 /* ====== STATE ====== */
@@ -118,22 +118,29 @@ async function loadLocal(g){
   try{ const r=await fetch('data/'+g+'.json'); if(!r.ok) throw 0; const items=await r.json(); if(items.length){S.data[g]=items;S.src[g]='fichier local';return true} }catch(e){}
   return false;
 }
+// Affiche tout de suite (cache ou fichier local), puis met à jour depuis Google Sheets en arrière-plan.
+const inflight={};
 async function loadGrade(g, force){
   const ck='cv_data_'+g, c=LS.get(ck,null);
-  if(c&&!force){S.data[g]=c.items;S.src[g]='cache '+c.at.slice(5,16).replace('T',' ')}
-  const url=SHEETS[g];
-  if(!url){ if(!S.data[g]) await loadLocal(g); return }
+  if(c&&!S.data[g]){S.data[g]=c.items;S.src[g]='cache'}
+  if(!S.data[g]) await loadLocal(g);
+  const url=SHEETS[g]; if(!url) return;
   const fresh = c && (Date.now()-new Date(c.at).getTime() < CACHE_MIN*6e4);
   if(fresh&&!force) return;
-  try{
-    const r=await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
-    const items=rowsToItems(parseCSV(await r.text()),g);
-    if(items.length<10) throw new Error('vide');
-    S.data[g]=items; S.src[g]='Google Sheets '+new Date().toTimeString().slice(0,5);
-    LS.set(ck,{at:new Date().toISOString(),items});
-  }catch(e){
-    if(!S.data[g]){ if(!(await loadLocal(g))) S.src[g]='erreur: '+e.message; }
-  }
+  if(inflight[g]) return force?inflight[g]:undefined;
+  inflight[g]=(async()=>{
+    try{
+      const r=await fetch(url,{cache:'no-store'}); if(!r.ok) throw new Error(r.status);
+      const items=rowsToItems(parseCSV(await r.text()),g);
+      if(items.length<10) throw new Error('vide');
+      const changed=!S.data[g]||JSON.stringify(items)!==JSON.stringify(S.data[g]);
+      S.data[g]=items; S.src[g]='Google Sheets '+new Date().toTimeString().slice(0,5);
+      LS.set(ck,{at:new Date().toISOString(),items});
+      if(changed&&S.mode===null&&S.grade===g) home();
+    }catch(e){ if(!S.data[g]) S.src[g]='erreur: '+e.message; }
+    finally{ delete inflight[g] }
+  })();
+  if(force) return inflight[g];
 }
 /* ====== PROGRESS ====== */
 function P(it){return S.prog[key(it.g,it.no)]||{lv:0,due:0,ok:0,ko:0}}
@@ -177,10 +184,12 @@ function profileView(first){
   <div class="sub" style="margin:6px 0 14px">Votre code : <b style="letter-spacing:2px">${me.id}</b> <span style="opacity:.7">— notez-le : il permet de retrouver vos points sur un autre téléphone.</span><br><button class="back" id="havecode" style="font-size:13px;padding:4px 0">J'ai déjà un code →</button>
   <div id="codebox" style="display:none;margin-top:6px"><input id="code" maxlength="6" placeholder="ex. KPCSJ1" style="font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:12px;width:160px;text-transform:uppercase;letter-spacing:2px"> <button class="ghost" id="usecode" style="padding:10px 14px">Utiliser</button></div></div>
   <div class="foot" style="margin-top:0"><button id="save">${first?'Commencer':'Enregistrer'}</button></div>
+  <div class="src" style="margin-top:14px"><span>Vocabulaire : ${esc(S.src[S.grade]||'')}</span><button class="ghost" id="refresh">↻ Actualiser</button></div>
   ${first?'<div class="foot" style="margin-top:8px"><button class="ghost" id="skip">Plus tard, sans classement</button></div>':''}
   </div>`;
   const q=s=>app.querySelector(s);
   q('#rnd').onclick=()=>{q('#nick').value=randomNick()};
+  q('#refresh').onclick=async()=>{toast('Mise à jour…');await loadGrade(S.grade,true);toast('Vocabulaire : '+S.src[S.grade]);profileView(false)};
   q('#havecode').onclick=()=>{q('#codebox').style.display='block';q('#code').focus()};
   q('#usecode').onclick=()=>{const c=q('#code').value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(c)){toast('Code : 6 lettres/chiffres');return} me.id=c; q('#codebox').style.display='none'; toast('Code '+c+' utilisé — enregistrez'); app.querySelector('b[style*=letter-spacing]').textContent=c};
   q('#save').onclick=()=>{const nick=q('#nick').value.trim(), cls=''; if(!nick){toast('Choisissez un pseudo');return} S.me={id:me.id,nick,cls};LS.set('cv_me',S.me);home();if(S.pend>0)sendScore()};
@@ -215,7 +224,7 @@ function home(){
   app.innerHTML=`
   <header><h1><span>COREENNE.FR</span> · Vocabulaire TOPIK</h1><div class="pill" title="Jours d'affilée">🔥 ${S.streak.n} ${S.streak.n>1?'jours':'jour'} de suite</div></header>
   <div class="sub" style="display:flex;justify-content:space-between"><span>👤 ${esc(S.me.nick)}</span><button class="back" id="me" style="font-size:13px;padding:0">Modifier</button></div>
-  <div class="sub">Niveau ${g} · ${d.length} mots · ${S.src[g]||''}</div>
+  <div class="sub">Niveau ${g} · ${d.length} mots</div>
   <div class="card" style="padding:12px 16px;margin:12px 0 4px">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b>💡 Comment utiliser l'appli</b><span class="sub">${LS.get('cv_how',1)?'▲':'▼'}</span></div>
     <ol id="howb" class="sub" style="margin:8px 0 0;padding-left:18px;line-height:1.6;${LS.get('cv_how',1)?'':'display:none'}">
@@ -245,7 +254,6 @@ function home(){
     <button class="tile" data-m="review" ${due?'':'disabled'}><b>🔁 Réviser</b><span>${due} mots dus aujourd'hui<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="list"><b>📋 Liste</b><span>tous les mots du thème</span></button>
   </div>
-  <div class="src"><span>Données : ${esc(S.src[g]||'')}</span><button class="ghost" id="refresh">↻ Actualiser</button></div>
   <div class="src"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
   <div class="card" style="margin-top:18px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="abt"><b style="color:var(--ink)">ℹ️ D'où viennent ces 10 635 mots ?</b><span>${LS.get('cv_abt',0)?'▲':'▼'}</span></div>
@@ -262,13 +270,12 @@ function home(){
       <p style="margin:0">Le <b>길잡이말</b> (mot-guide) est l'expression la plus typique où le mot apparaît ; il fait partie de la liste officielle. Les traductions françaises, le classement par thème et cette application sont l'œuvre de COREENNE.FR, qui n'est pas un service de l'Institut.</p>
     </div>
   </div>`;
-  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grade=+b.dataset.g;LS.set('cv_grade',S.grade);S.topic='전체';await loadGrade(S.grade);home()});
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grade=+b.dataset.g;LS.set('cv_grade',S.grade);S.topic='전체';loadGrade(S.grade);if(!S.data[S.grade]){app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement…</div>';while(!S.data[S.grade]&&!(S.src[S.grade]||'').startsWith('erreur'))await new Promise(r=>setTimeout(r,50))}home()});
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;LS.set('cv_topic',S.topic);home()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
   app.querySelector('#me').onclick=()=>profileView(false);
   app.querySelector('#abt').onclick=()=>{const v=!LS.get('cv_abt',0);LS.set('cv_abt',v?1:0);app.querySelector('#abb').style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
   app.querySelector('#howt').onclick=()=>{const v=!LS.get('cv_how',1);LS.set('cv_how',v?1:0);app.querySelector('#howb').style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
-  app.querySelector('#refresh').onclick=async()=>{toast('Mise à jour…');await loadGrade(g,true);home();toast('Données : '+S.src[g])};
   app.querySelector('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
 }
 
