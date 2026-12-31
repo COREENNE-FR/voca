@@ -236,17 +236,17 @@ function home(){
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="memt"><b style="color:var(--ink)">🧠 Comment fonctionne la mémorisation</b><span>▼</span></div>
     <div id="memb" style="display:none;margin-top:8px">
       <p style="margin:0 0 8px">L'appli utilise la <b>répétition espacée</b> : chaque mot revient juste avant que vous l'oubliiez, et de moins en moins souvent à mesure que vous le connaissez.</p>
-      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation. Le trait au milieu = <b>acquis</b>.</p>
+      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation. Le trait au milieu = <b>acquis</b>. Parcours d'un mot sans erreur :</p>
       <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
         <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">nouveau</td><td style="width:34%"><div class="bar lvbar" style="height:5px"><i style="width:0%"></i></div></td><td style="padding:2px 0 2px 8px">jamais vu</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">en cours</td><td><div class="bar lvbar" style="height:5px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px">2 bonnes réponses dans la session → revient demain</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">1–3 jours</td><td><div class="bar lvbar" style="height:5px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px">chaque bonne réponse multiplie l'intervalle par 2,5</td></tr>
-        <tr><td style="padding:2px 6px 2px 0"><b>acquis</b></td><td><div class="bar lvbar" style="height:5px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px">intervalle ≥ 4 jours (<b>Je sais</b> y mène directement)</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">10–20 j</td><td><div class="bar lvbar" style="height:5px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px">puis 20 → 50 jours…</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">21–59 j</td><td><div class="bar lvbar" style="height:5px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px"></td></tr>
-        <tr><td style="padding:2px 6px 2px 0">60 j et +</td><td><div class="bar lvbar" style="height:5px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px">mémoire à long terme</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">jour 0</td><td><div class="bar lvbar" style="height:5px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px">vu une fois, revient dans la même session</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">jour 1 · 3</td><td><div class="bar lvbar" style="height:5px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px">revient le lendemain, puis 3 jours après</td></tr>
+        <tr><td style="padding:2px 6px 2px 0"><b>jour 8</b></td><td><div class="bar lvbar" style="height:5px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px"><b>acquis</b> — <b>Je sais</b> en flashcard y mène directement (revient 4 jours après)</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">jour 20</td><td><div class="bar lvbar" style="height:5px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px"></td></tr>
+        <tr><td style="padding:2px 6px 2px 0">jour 50</td><td><div class="bar lvbar" style="height:5px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px"></td></tr>
+        <tr><td style="padding:2px 6px 2px 0">jour 125</td><td><div class="bar lvbar" style="height:5px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px">mémoire à long terme</td></tr>
       </table>
-      <p style="margin:0">Une erreur : le mot revient tout de suite dans la session, puis repart à 1 jour, et ses intervalles grandiront un peu moins vite. Les mots du jour sont dans <b>🔁 Réviser</b> (et en priorité dans les quiz).</p>
+      <p style="margin:0">Chaque bonne réponse multiplie l'attente par 2,5. Une erreur : le mot revient tout de suite dans la session, repart à 1 jour, et ses attentes grandiront un peu moins vite (×2,3, puis ×2,1…). La date exacte du prochain passage est affichée dans la 📋 Liste.</p>
     </div>
   </div>
   <div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
