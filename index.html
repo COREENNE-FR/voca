@@ -75,6 +75,7 @@ const TOPIC_FR = {"개인 신상":"Identité & famille","주거와 환경":"Loge
 const OLD_INTERVALS=[0,1,3,7,14,30,60];
 const EASY_IVL=4, GRAD_IVL=1, EASE0=2.5, EASE_MIN=1.3, ACQ_IVL=4;
 function lvOf(p){ if(!p||p.state==='new'||p.state===undefined&&!p.ivl) return 0; if(p.state==='learn'||p.state==='relearn') return 1; const i=p.ivl||0; return i>=60?6:i>=21?5:i>=10?4:i>=ACQ_IVL?3:2 }
+function dueLabel(p){ if(!p||p.state==='new') return ''; const d=(p.due||0)-dayNum(today()); return d<=0?'à revoir':'J+'+d }
 function isAcq(p){ return p.state==='review'&&(p.ivl||0)>=ACQ_IVL }
 const RANK_URL = "https://script.google.com/macros/s/AKfycbwqlU2rhq-1VXG2tup3wMxyO7_cTnQeTatt074Mdy9ndA7SFLkqlMST0FD2OBYh6JlYhA/exec";
 
@@ -371,13 +372,13 @@ function list(){
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
   (d.length?d.map((x,i)=>{const p=P(x), ko=LF.lang!=='fr', fr=LF.lang!=='ko';
     return `<div class="card lrow" data-i="${i}" style="padding:12px 16px;margin:6px 0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer" class="ltxt"><b style="font-size:19px" data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute);cursor:pointer" class="ltxt">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="bar lbar lvbar" style="height:5px;flex:1"><i style="width:${Math.round(100*lvOf(p)/6)}%"></i></div><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><div class="bar lbar lvbar" style="height:5px;flex:1"><i style="width:${Math.round(100*lvOf(p)/6)}%"></i></div><span class="sub ldue" style="font-size:11px;white-space:nowrap;min-width:46px;text-align:right">${dueLabel(p)}</span><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
    :'<div class="card sub" style="text-align:center">Aucun mot dans cette sélection</div>');
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{LF[b.dataset.f]=b.dataset.v;list()});
   app.querySelectorAll('.lrow').forEach(r=>{
     const it=d[+r.dataset.i];
     r.querySelectorAll('.ltxt').forEach(t=>t.onclick=()=>{const hs=[...r.querySelectorAll('[data-h]')]; const anyHid=hs.some(e=>e.classList.contains('hid')); hs.forEach(e=>{ if(anyHid) e.classList.remove('hid'); else if((LF.lang==='ko'&&e.dataset.l==='fr')||(LF.lang==='fr'&&e.dataset.l==='ko')) e.classList.add('hid') })});
-    const rate=good=>{ mark(it,good,1); const p=P(it); r.querySelector('.lbar i').style.width=Math.round(100*lvOf(p)/6)+'%'; r.querySelectorAll('[data-h]').forEach(e=>e.classList.remove('hid')); r.style.background=good?'#eaf7f1':'#fdeef0'; setTimeout(()=>r.style.background='',600) };
+    const rate=good=>{ mark(it,good,1); const p=P(it); r.querySelector('.lbar i').style.width=Math.round(100*lvOf(p)/6)+'%'; r.querySelector('.ldue').textContent=dueLabel(p); r.querySelectorAll('[data-h]').forEach(e=>e.classList.remove('hid')); r.style.background=good?'#eaf7f1':'#fdeef0'; setTimeout(()=>r.style.background='',600) };
     r.querySelector('.lyes').onclick=e=>{e.stopPropagation();rate(true)};
     r.querySelector('.lno').onclick=e=>{e.stopPropagation();rate(false)};
   });
