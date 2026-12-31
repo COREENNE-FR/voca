@@ -191,8 +191,8 @@ function home(){
   <div class="grid">
     <button class="tile" data-m="rank" style="grid-column:1/-1;background:#fff8e1;border-color:#f1dd9a"><b>🏆 Classement</b><span>le top de la semaine</span></button>
     <button class="tile" data-m="flashpick"><b>🃏 Flashcards</b><span>trier : je sais = acquis<br>je sais +1 / pas encore +1</span></button>
-    <button class="tile" data-m="quiz"><b>✅ Quiz KO → FR</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
-    <button class="tile" data-m="quizr"><b>✅ Quiz FR → KO</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
+    <button class="tile" data-m="quiz"><b>✅ Quiz 🇰🇷 → 🇫🇷</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
+    <button class="tile" data-m="quizr"><b>✅ Quiz 🇫🇷 → 🇰🇷</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="guide"><b>✍️ Expressions</b><span>compléter la collocation<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="review" ${due?'':'disabled'}><b>🔁 Réviser</b><span>${due} mots dus aujourd'hui<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="list"><b>📋 Liste</b><span>tous les mots du thème</span></button>
@@ -332,7 +332,7 @@ function list(){
   const chip=(g,v,t)=>`<button class="chip ${LF[g]===v?'on':''}" data-f="${g}" data-v="${v}">${t}</button>`;
   app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span class="pill">${d.length} mots</span></div>
   <div class="chips" style="margin:4px 0 6px">${chip('know','all','Tous')}${chip('know','known','Acquis')}${chip('know','learning','En cours')}${chip('know','new','Pas encore vus')}</div>
-  <div class="chips" style="margin:0 0 10px">${chip('lang','both','KO + FR')}${chip('lang','ko','Coréen seul')}${chip('lang','fr','Français seul')}</div>
+  <div class="chips" style="margin:0 0 10px">${chip('lang','both','🇰🇷 + 🇫🇷')}${chip('lang','ko','🇰🇷 seul')}${chip('lang','fr','🇫🇷 seul')}</div>
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
   (d.length?d.map(x=>{const p=P(x), ko=LF.lang!=='fr', fr=LF.lang!=='ko';
     return `<div class="card lrow" style="padding:12px 16px;margin:6px 0;cursor:pointer"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:19px" data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute)">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div><div class="bar" style="height:4px;margin-top:8px"><i style="width:${Math.round(100*p.lv/(INTERVALS.length-1))}%"></i></div></div>`}).join('')
