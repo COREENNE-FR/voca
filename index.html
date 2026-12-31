@@ -87,6 +87,8 @@ const RANK_URL = "https://script.google.com/macros/s/AKfycbwqlU2rhq-1VXG2tup3wMx
 const LS = {get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let S = { grade: LS.get('cv_grade',1), topic: LS.get('cv_topic','전체'), mode:null, data:{}, src:{}, prog: LS.get('cv_prog',{}), streak: LS.get('cv_streak',{last:'',n:0}), me: LS.get('cv_me',null), pend: LS.get('cv_pend',0), rank: LS.get('cv_rank',{}) };
 function uid(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+const FLOWERS=["무궁화","진달래","개나리","동백","목련","벚꽃","연꽃","매화","국화","해바라기","수국","민들레","철쭉","백합","장미","수선화","나팔꽃","코스모스","봉선화","능소화","작약","모란","제비꽃","할미꽃","라일락","튤립","안개꽃","금잔화","산수유","유채꽃"];
+function randomNick(){return FLOWERS[Math.floor(Math.random()*FLOWERS.length)]+' '+(10+Math.floor(Math.random()*90))}
 const app = document.getElementById('app');
 const key = (g,no)=>g+'-'+no;
 const today = ()=>new Date().toISOString().slice(0,10);
@@ -169,14 +171,15 @@ function profileView(first){
   const me=S.me||{id:uid(),nick:'',cls:''};
   app.innerHTML=`${first?'':'<div class="top"><button class="back" id="back">‹ Accueil</button></div>'}
   <div class="card"><h2 style="margin-top:0;text-transform:none;letter-spacing:0;font-size:20px;color:var(--ink)">${first?'Bienvenue !':'Mon profil'}</h2>
-  <p class="sub">Choisissez un pseudo pour apparaître dans le classement. Aucun compte, aucun mot de passe : tout reste sur ce téléphone.</p>
-  <label class="sub">Pseudo</label><input id="nick" maxlength="20" value="${esc(me.nick)}" placeholder="ex. Marie_P" style="width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:4px 0 12px">
+  <p class="sub">Ce pseudo apparaît dans le classement. Aucun compte, aucun mot de passe : tout reste sur ce téléphone.</p>
+  <label class="sub">Pseudo <button class="back" id="rnd" style="font-size:12px;padding:0 0 0 8px">🎲 au hasard</button></label><input id="nick" maxlength="20" value="${esc(me.nick)}" placeholder="ex. Marie_P" style="width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:4px 0 12px">
   <div class="sub" style="margin:6px 0 14px">Votre code : <b style="letter-spacing:2px">${me.id}</b> <span style="opacity:.7">— notez-le : il permet de retrouver vos points sur un autre téléphone.</span><br><button class="back" id="havecode" style="font-size:13px;padding:4px 0">J'ai déjà un code →</button>
   <div id="codebox" style="display:none;margin-top:6px"><input id="code" maxlength="6" placeholder="ex. KPCSJ1" style="font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:12px;width:160px;text-transform:uppercase;letter-spacing:2px"> <button class="ghost" id="usecode" style="padding:10px 14px">Utiliser</button></div></div>
   <div class="foot" style="margin-top:0"><button id="save">${first?'Commencer':'Enregistrer'}</button></div>
   ${first?'<div class="foot" style="margin-top:8px"><button class="ghost" id="skip">Plus tard, sans classement</button></div>':''}
   </div>`;
   const q=s=>app.querySelector(s);
+  q('#rnd').onclick=()=>{q('#nick').value=randomNick()};
   q('#havecode').onclick=()=>{q('#codebox').style.display='block';q('#code').focus()};
   q('#usecode').onclick=()=>{const c=q('#code').value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(c)){toast('Code : 6 lettres/chiffres');return} me.id=c; q('#codebox').style.display='none'; toast('Code '+c+' utilisé — enregistrez'); app.querySelector('b[style*=letter-spacing]').textContent=c};
   q('#save').onclick=()=>{const nick=q('#nick').value.trim(), cls=''; if(!nick){toast('Choisissez un pseudo');return} S.me={id:me.id,nick,cls};LS.set('cv_me',S.me);home();if(S.pend>0)sendScore()};
@@ -210,7 +213,7 @@ function home(){
   const topicChips=['전체',...TOPICS].map(t=>{const n=t==='전체'?d.length:d.filter(x=>x.tp===t).length; if(!n)return ''; return `<button class="chip ${S.topic===t?'on':''}" data-t="${esc(t)}">${t==='전체'?'Tout':esc(TOPIC_FR[t]||t)}<small>${n}</small></button>`}).join('');
   app.innerHTML=`
   <header><h1><span>COREENNE.FR</span> · Vocabulaire TOPIK</h1><div class="pill" title="Jours d'affilée">🔥 ${S.streak.n} ${S.streak.n>1?'jours':'jour'} de suite</div></header>
-  <div class="sub" style="display:flex;justify-content:space-between"><span>${S.me&&S.me.nick?'👤 '+esc(S.me.nick):'👤 Sans pseudo'}</span><button class="back" id="me" style="font-size:13px;padding:0">Modifier</button></div>
+  <div class="sub" style="display:flex;justify-content:space-between"><span>👤 ${esc(S.me.nick)}</span><button class="back" id="me" style="font-size:13px;padding:0">Modifier</button></div>
   <div class="sub">Niveau ${g} · ${d.length} mots · ${S.src[g]||''}</div>
   <h2>Niveau</h2>
   <div class="chips">${[1,2,3,4,5,6].map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">${x}급</button>`).join('')}</div>
@@ -222,7 +225,7 @@ function home(){
     <div class="stat" style="margin-top:10px;color:var(--mute)"><span>À réviser aujourd'hui : <b style="color:var(--ko)">${due}</b></span><span>Nouveaux : <b>${nw}</b></span></div>
   </div>
   <div class="grid">
-    <button class="tile" data-m="rank" style="grid-column:1/-1;background:#fff8e1;border-color:#f1dd9a"><b>🏆 Classement</b><span>${S.me&&S.me.nick?'le top de la semaine':'ajoutez un pseudo pour participer'}</span></button>
+    <button class="tile" data-m="rank" style="grid-column:1/-1;background:#fff8e1;border-color:#f1dd9a"><b>🏆 Classement</b><span>le top de la semaine</span></button>
     <button class="tile" data-m="flashpick"><b>🃏 Flashcards</b><span>nouveaux ou révision<br>je sais +1 / pas encore +1</span></button>
     <button class="tile" data-m="quiz"><b>✅ Quiz KO → FR</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="quizr"><b>✅ Quiz FR → KO</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
@@ -254,7 +257,7 @@ function start(mode){
   else if(mode==='flashpick') return flashPick();
   else if(mode==='flashr'){ const due=shuffle(dueItems()); const seen=shuffle(deck().filter(x=>P(x).last&&!due.includes(x)).sort((a,b)=>P(a).lv-P(b).lv)); items=[...due,...seen].slice(0,10); mode='flash' }
   else if(mode==='flashm'){ const due=shuffle(dueItems()), nw=shuffle(newItems()); items=shuffle([...due.slice(0,5),...nw.slice(0,10-Math.min(5,due.length))]).slice(0,10); mode='flash' }
-  else if(mode==='rank') return (S.me&&S.me.nick)?rankView('week'):profileView(false);
+  else if(mode==='rank') return rankView('week');
   else { let d=deck(); if(mode==='guide') d=d.filter(gdMatch); const due=shuffle(dueItems().filter(x=>d.includes(x))), nw=shuffle(newItems().filter(x=>d.includes(x))), rest=shuffle(d.filter(x=>!due.includes(x)&&!nw.includes(x))); items=[...due,...nw,...rest].slice(0,10) }
   if(!items.length){ if(mode==='flash'){toast('Tous les mots du thème ont été vus — essayez le quiz');return} toast('Rien à faire ici');return }
   Q={items,i:0,ok:0,pts:0,mode}; step();
@@ -358,7 +361,8 @@ function list(){
   app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement du vocabulaire…</div>';
   await loadGrade(S.grade);
   if(!S.data[S.grade]){S.grade=1;await loadGrade(1)}
-  if(!S.me) profileView(true); else home();
+  if(!S.me){S.me={id:uid(),nick:randomNick(),cls:''};LS.set('cv_me',S.me)}
+  home();
 })();
 </script>
 </body>
