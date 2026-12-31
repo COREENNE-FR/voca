@@ -256,6 +256,7 @@ function step(){
 function flashPick(){
   const nw=newItems().length, due=dueItems().length, seen=deck().filter(x=>P(x).last).length;
   app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button></div>
+  <div class="sub" style="margin:-4px 0 8px;text-align:center">${esc(ctxLabel())}</div>
   <h2>🃏 Flashcards — quels mots ?</h2>
   <div class="grid" style="grid-template-columns:1fr">
     <button class="tile" data-m="flash" ${nw?'':'disabled'}><b>✨ Nouveaux mots</b><span>${nw} pas encore vus · 10 par session</span></button>
@@ -265,7 +266,8 @@ function flashPick(){
   app.querySelector('#back').onclick=home;
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
-function shell(inner){app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span><span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span></span></div>${inner}`;app.querySelector('#back').onclick=()=>{sendScore();home()}}
+function ctxLabel(){return (S.grade===0?'Tous niveaux':'Niveau '+S.grade)+' · '+(S.topic==='전체'?'Tous thèmes':(TOPIC_FR[S.topic]||S.topic))}
+function shell(inner){app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span><span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span></span></div><div class="sub" style="margin:-4px 0 8px;text-align:center">${esc(ctxLabel())}</div>${inner}`;app.querySelector('#back').onclick=()=>{sendScore();home()}}
 function flash(it){
   let flipped=false, rated=null;
   shell(`<div class="card flash" id="fc"><div class="word">${esc(it.w)}</div><div class="pos">${esc(it.pos)} · ${esc(it.nat)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)}</div></div>`:''}<div class="hint">Touchez pour voir la réponse</div></div>
@@ -331,6 +333,7 @@ function list(){
   if(LF.know==='known') d=d.filter(x=>P(x).lv>=3); else if(LF.know==='learning') d=d.filter(x=>P(x).lv>0&&P(x).lv<3); else if(LF.know==='new') d=d.filter(x=>P(x).lv===0);
   const chip=(g,v,t)=>`<button class="chip ${LF[g]===v?'on':''}" data-f="${g}" data-v="${v}">${t}</button>`;
   app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span class="pill">${d.length} mots</span></div>
+  <div class="sub" style="margin:-4px 0 8px;text-align:center">${esc(ctxLabel())}</div>
   <div class="chips" style="margin:4px 0 6px">${chip('know','all','Tous')}${chip('know','known','Acquis')}${chip('know','learning','En cours')}${chip('know','new','Pas encore vus')}</div>
   <div class="chips" style="margin:0 0 10px">${chip('lang','both','🇰🇷 + 🇫🇷')}${chip('lang','ko','🇰🇷 seul')}${chip('lang','fr','🇫🇷 seul')}</div>
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
