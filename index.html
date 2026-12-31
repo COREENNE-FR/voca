@@ -120,7 +120,7 @@ async function sendScore(){
 async function sendScore_(){
   const pts=S.pend, learnedAll=Object.values(S.prog).filter(p=>p.lv>=3).length;
   try{
-    const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:S.me.id,nick:S.me.nick,cls:S.me.cls,grade:S.grade,learned:learnedAll,pts})});
+    const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:S.me.id,nick:S.me.nick,cls:S.me.cls,grade:S.grade||1,learned:learnedAll,pts})});
     const j=await r.json(); if(j.ok){S.pend=Math.max(0,S.pend-pts);LS.set('cv_pend',S.pend);delete S.rank[S.me.cls+':week'];delete S.rank[S.me.cls+':all'];LS.set('cv_rank',S.rank)}
   }catch(e){}
 }
@@ -165,40 +165,29 @@ function rankView(scope){
   (async()=>{await sendScore(); const j=await fetchRank(scope); if(j) draw(j,false); else draw(cached,false)})();
 }
 function touchStreak(){const t=today(); if(S.streak.last===t) return; const y=new Date(Date.now()-864e5).toISOString().slice(0,10); S.streak={last:t,n:S.streak.last===y?S.streak.n+1:1}; LS.set('cv_streak',S.streak)}
-function deck(){const d=S.data[S.grade]||[]; return S.topic==='전체'?d:d.filter(x=>x.tp===S.topic)}
+function pool(){ if(S.grade===0){ return [1,2,3,4,5,6].flatMap(g=>S.data[g]||[]) } return S.data[S.grade]||[] }
+function deck(){const d=pool(); return S.topic==='전체'?d:d.filter(x=>x.tp===S.topic)}
 function dueItems(){const n=dayNum(today()); return deck().filter(x=>{const p=P(x);return p.lv>0&&p.due<=n})}
 function newItems(){return deck().filter(x=>P(x).lv===0&&!P(x).last)}
 function learned(d){return d.filter(x=>P(x).lv>=3).length}
 
 /* ====== VIEWS ====== */
 function home(){
-  S.mode=null; const g=S.grade, d=S.data[g]||[], dk=deck();
+  S.mode=null; const g=S.grade, d=pool(), dk=deck();
   const due=dueItems().length, nw=newItems().length;
   const topicChips=['전체',...TOPICS].map(t=>{const n=t==='전체'?d.length:d.filter(x=>x.tp===t).length; if(!n)return ''; return `<button class="chip ${S.topic===t?'on':''}" data-t="${esc(t)}">${t==='전체'?'Tout':esc(TOPIC_FR[t]||t)}<small>${n}</small></button>`}).join('');
   app.innerHTML=`
   <header><h1><span>COREENNE.FR</span> · Vocabulaire TOPIK</h1><div class="pill" title="Jours d'affilée">🔥 ${S.streak.n} ${S.streak.n>1?'jours':'jour'} de suite</div></header>
   <div class="sub" style="display:flex;justify-content:space-between"><span>👤 ${esc(S.me.nick)}</span><button class="back" id="me" style="font-size:13px;padding:0">Modifier</button></div>
-  <div class="sub">Niveau ${g} · ${d.length} mots</div>
-  <div class="card" style="padding:12px 16px;margin:12px 0 4px">
-    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b>💡 Comment utiliser l'appli</b><span class="sub">${LS.get('cv_how',1)?'▲':'▼'}</span></div>
-    <ol id="howb" class="sub" style="margin:8px 0 0;padding-left:18px;line-height:1.6;${LS.get('cv_how',1)?'':'display:none'}">
-      <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis (vérifié dans 7 jours). <b>Pas encore</b> → à apprendre.</li>
-      <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : 3 bonnes réponses espacées (J+1, J+3) → acquis. Une erreur → on repart du début.</li>
-      <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
-    </ol>
-    <div class="sub" id="howp" style="margin-top:6px;${LS.get('cv_how',1)?'':'display:none'}">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</div>
-    <ol style="display:none">
-    </ol>
-  </div>
-  <h2>Niveau</h2>
-  <div class="chips">${[1,2,3,4,5,6].map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">${x}급</button>`).join('')}</div>
-  <h2>Thème</h2>
-  <div class="chips">${topicChips}</div>
   <div class="card">
-    <div class="stat"><span>${S.topic==='전체'?'Tout le niveau':esc(TOPIC_FR[S.topic]||S.topic)}</span><b>${learned(dk)} / ${dk.length} acquis</b></div>
+    <div class="stat"><span>${g===0?'Tous niveaux':'Niveau '+g}${S.topic==='전체'?'':' · '+esc(TOPIC_FR[S.topic]||S.topic)}</span><b>${learned(dk)} / ${dk.length} acquis</b></div>
     <div class="bar"><i style="width:${dk.length?Math.round(100*learned(dk)/dk.length):0}%"></i></div>
     <div class="stat" style="margin-top:10px;color:var(--mute)"><span>À réviser aujourd'hui : <b style="color:var(--ko)">${due}</b></span><span>Nouveaux : <b>${nw}</b></span></div>
   </div>
+  <h2>Niveau</h2>
+  <div class="chips">${[1,2,3,4,5,6].map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">${x}급</button>`).join('')}<button class="chip ${g===0?'on':''}" data-g="0">Tous niveaux</button></div>
+  <h2>Thème</h2>
+  <div class="chips">${topicChips}</div>
   <div class="grid">
     <button class="tile" data-m="rank" style="grid-column:1/-1;background:#fff8e1;border-color:#f1dd9a"><b>🏆 Classement</b><span>le top de la semaine</span></button>
     <button class="tile" data-m="flashpick"><b>🃏 Flashcards</b><span>trier : je sais = acquis<br>je sais +1 / pas encore +1</span></button>
@@ -209,7 +198,18 @@ function home(){
     <button class="tile" data-m="list"><b>📋 Liste</b><span>tous les mots du thème</span></button>
   </div>
   <div class="src"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
-  <div class="card" style="margin-top:18px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
+  <div class="card" style="padding:12px 16px;margin:18px 0 0">
+    <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b>💡 Comment utiliser l'appli</b><span class="sub">${LS.get('cv_how',0)?'▲':'▼'}</span></div>
+    <ol id="howb" class="sub" style="margin:8px 0 0;padding-left:18px;line-height:1.6;${LS.get('cv_how',0)?'':'display:none'}">
+      <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis (vérifié dans 7 jours). <b>Pas encore</b> → à apprendre.</li>
+      <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : 3 bonnes réponses espacées (J+1, J+3) → acquis. Une erreur → on repart du début.</li>
+      <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
+    </ol>
+    <div class="sub" id="howp" style="margin-top:6px;${LS.get('cv_how',0)?'':'display:none'}">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</div>
+    <ol style="display:none">
+    </ol>
+  </div>
+  <div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="abt"><b style="color:var(--ink)">ℹ️ D'où viennent ces 10 635 mots ?</b><span>${LS.get('cv_abt',0)?'▲':'▼'}</span></div>
     <div id="abb" style="${LS.get('cv_abt',0)?'':'display:none'};margin-top:8px">
       <p style="margin:0 0 8px">Ce n'est pas une liste faite maison. Les mots viennent de la <b>liste officielle de l'Institut national de la langue coréenne (국립국어원)</b>, publiée en 2017 dans l'étude <i>국제 통용 한국어 표준 교육과정 적용 연구 (4단계)</i> — le référentiel qui sert de base au TOPIK et aux manuels de coréen.</p>
@@ -224,12 +224,12 @@ function home(){
       <p style="margin:0">Le <b>길잡이말</b> (mot-guide) est l'expression la plus typique où le mot apparaît ; il fait partie de la liste officielle. Les traductions françaises, le classement par thème et cette application sont l'œuvre de COREENNE.FR, qui n'est pas un service de l'Institut.</p>
     </div>
   </div>`;
-  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grade=+b.dataset.g;LS.set('cv_grade',S.grade);S.topic='전체';if(!S.data[S.grade]){app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement…</div>';await loadGrade(S.grade)}home()});
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grade=+b.dataset.g;LS.set('cv_grade',S.grade);S.topic='전체';const need=S.grade===0?[1,2,3,4,5,6]:[S.grade];if(need.some(x=>!S.data[x])){app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement…</div>';await Promise.all(need.map(loadGrade))}home()});
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;LS.set('cv_topic',S.topic);home()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
   app.querySelector('#me').onclick=()=>profileView(false);
   app.querySelector('#abt').onclick=()=>{const v=!LS.get('cv_abt',0);LS.set('cv_abt',v?1:0);app.querySelector('#abb').style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
-  app.querySelector('#howt').onclick=()=>{const v=!LS.get('cv_how',1);LS.set('cv_how',v?1:0);app.querySelector('#howb').style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
+  app.querySelector('#howt').onclick=()=>{const v=!LS.get('cv_how',0);LS.set('cv_how',v?1:0);app.querySelector('#howb').style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
   app.querySelector('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
 }
 
@@ -280,7 +280,7 @@ function flash(it){
   app.querySelector('#nx').onclick=()=>{Q.i++;step()};
 }
 function distractors(it,n,field){
-  const pool=(S.data[S.grade]||[]).filter(x=>x!==it&&x[field]!==it[field]);
+  const pool=(S.data[it.g]||[]).filter(x=>x!==it&&x[field]!==it[field]);
   const same=pool.filter(x=>x.pos===it.pos), other=pool.filter(x=>x.pos!==it.pos);
   return shuffle([...shuffle(same).slice(0,n),...shuffle(other)]).slice(0,n);
 }
@@ -345,8 +345,8 @@ function list(){
 try{for(let g=1;g<=6;g++)localStorage.removeItem('cv_data_'+g)}catch(e){}
 (async()=>{
   app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement du vocabulaire…</div>';
-  await loadGrade(S.grade);
-  if(!S.data[S.grade]){S.grade=1;await loadGrade(1)}
+  if(S.grade===0) await Promise.all([1,2,3,4,5,6].map(loadGrade)); else await loadGrade(S.grade);
+  if(S.grade!==0&&!S.data[S.grade]){S.grade=1;await loadGrade(1)}
   setTimeout(preloadAll,500);
   if(!S.me){S.me={id:uid(),nick:randomNick(),cls:''};LS.set('cv_me',S.me)}
   home();
