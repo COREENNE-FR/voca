@@ -216,6 +216,7 @@ function home(){
   <div class="chips"><button class="chip ${g===0?'on':''}" data-g="0">Tous niveaux</button>${[1,2,3,4,5,6].map(x=>`<button class="chip ${x===g?'on':''}" data-g="${x}">${x}급</button>`).join('')}</div>
   <h2>Thème</h2>
   <div class="chips">${topicChips}</div>
+  <button class="tile" data-m="daily" style="width:100%;margin:6px 0 10px;background:${LS.get('cv_daily','')===today()?'#eaf7f1':'#eef2f8'};border-color:${LS.get('cv_daily','')===today()?'#bfe3d2':'#c9d4e6'}" ${due+nw?'':'disabled'}><b>🎯 Session du jour ${LS.get('cv_daily','')===today()?'· fait ✓':''}</b><span>${due} à réviser + ${Math.min(DAILY_NEW,nw)} nouveaux mots${S.topic==='전체'&&S.grade===0?' (niveau 1 en premier)':''}<br>bonne +3 / fausse +1 / flashcard +1</span></button>
   <div class="grid">
         <button class="tile" data-m="list" style="grid-column:1/-1"><b>📋 Liste</b><span>tous les mots du thème<br>je sais +1 / pas encore +1</span></button>
     <button class="tile" data-m="flashpick"><b>🃏 Flashcards</b><span>trier : je sais = acquis<br>je sais +1 / pas encore +1</span></button>
