@@ -61,6 +61,7 @@ h2{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600;text-trans
 .done{text-align:center;padding:30px 10px}.done .big{font-size:48px}
 a{color:var(--p)}
 .back{background:none;color:var(--p);padding:6px 0;font-weight:600}
+.spk:active{transform:scale(1.2)}
 .hid{color:transparent!important;background:#eee9df;border-radius:6px;user-select:none}
 </style>
 </head>
@@ -73,7 +74,7 @@ const TOPICS = ["개인 신상","주거와 환경","일상생활","쇼핑","식�
 const TOPIC_FR = {"개인 신상":"Identité & famille","주거와 환경":"Logement & environnement","일상생활":"Vie quotidienne","쇼핑":"Shopping","식음료":"Nourriture & boissons","공공 서비스":"Services publics","여가와 오락":"Loisirs","일과 직업":"Travail","대인 관계":"Relations","건강":"Santé & corps","기후":"Météo & saisons","여행":"Voyage","교통":"Transports & lieux","교육":"Études","사회":"Société","예술":"Arts","전문 분야":"Domaines spécialisés","일반":"Général"};
 // Répétition espacée à paliers fixes : 1 · 3 · 7 (acquis) · 21 · 49 · 98 jours
 const OLD_INTERVALS=[0,1,3,7,14,30,60];
-const INTERVALS=[0,1,3,7,21,49,98], ACQ_LV=3;
+const INTERVALS=[0,1,3,7,21,49,98], ACQ_LV=3, DAILY_NEW=10;
 function lvOf(p){ return p?(p.lv||0):0 }
 function dueLabel(p){ if(!p||!p.lv) return ''; const d=(p.due||0)-dayNum(today()); if(d<=0) return 'à revoir'; if(d===1) return '⏰ demain'; const dt=new Date((p.due+0.5)*864e5); return '⏰ '+dt.toLocaleDateString('fr-FR',{day:'numeric',month:'short'}) }
 function isAcq(p){ return !!p&&(p.lv||0)>=ACQ_LV }
@@ -81,7 +82,7 @@ const RANK_URL = "https://script.google.com/macros/s/AKfycbwqlU2rhq-1VXG2tup3wMx
 
 /* ====== STATE ====== */
 const LS = {get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}, set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let S = { grade: LS.get('cv_grade',0), topic: LS.get('cv_topic','전체'), mode:null, data:{}, src:{}, prog: LS.get('cv_prog',{}), streak: LS.get('cv_streak',{last:'',n:0}), me: LS.get('cv_me',null), pend: LS.get('cv_pend',0), rank: LS.get('cv_rank',{}) };
+let S = { grade: LS.get('cv_grade',0), topic: LS.get('cv_topic','전체'), mode:null, data:{}, src:{}, prog: LS.get('cv_prog',{}), streak: LS.get('cv_streak',{last:'',n:0}), dirty: LS.get('cv_dirty',{}), fdir: LS.get('cv_fdir','ko'), tts: LS.get('cv_tts',1), me: LS.get('cv_me',null), pend: LS.get('cv_pend',0), rank: LS.get('cv_rank',{}) };
 function uid(){return Math.random().toString(36).slice(2,8).toUpperCase()}
 const FLOWERS=["장미","튤립","백합","해바라기","민들레","국화","수국","라일락","수선화","제비꽃","연꽃","벚꽃","매화","목련","동백","모란","코스모스","데이지","카네이션","재스민","난초","아이리스","라벤더","양귀비","무궁화","진달래"];
 function randomNick(){return FLOWERS[Math.floor(Math.random()*FLOWERS.length)]+' '+(10+Math.floor(Math.random()*90))}
@@ -92,6 +93,12 @@ const dayNum = d=>Math.floor(new Date(d).getTime()/864e5);
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1800)}
 function esc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 function gdMatch(it){ if(!it.gd) return null; if(it.gd.includes(it.w)) return it.w; const st=it.w.replace(/다$/,''); if(st.length>=1&&st!==it.w&&it.gd.includes(st)) return st; return null }
+/* ====== TTS ====== */
+let voiceKo=null; function pickVoice(){ try{ const vs=speechSynthesis.getVoices(); voiceKo=vs.find(v=>/^ko/i.test(v.lang)&&/Yuna|Google|Premium|Enhanced/i.test(v.name))||vs.find(v=>/^ko/i.test(v.lang))||null }catch(e){} }
+try{ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice }catch(e){}
+function speak(t){ try{ if(!('speechSynthesis' in window)||!t) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(t); u.lang='ko-KR'; if(voiceKo) u.voice=voiceKo; u.rate=0.9; speechSynthesis.speak(u) }catch(e){} }
+function spk(t,extra){ return `<button class="spk" data-say="${esc(t)}" style="background:none;border:0;padding:4px 8px;font-size:22px;line-height:1;cursor:pointer;vertical-align:middle;${extra||''}" title="Écouter">🔊</button>` }
+function wireSpk(){ app.querySelectorAll('.spk').forEach(b=>b.onclick=e=>{e.stopPropagation();speak(b.dataset.say)}) }
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 
 /* ====== DATA ====== */
@@ -111,7 +118,7 @@ function mark(it,good,self){
   else if(good){ const k=key(it.g,it.no), rep=Q.rq&&Q.rq[k]&&Q.rq[k].pending; if(rep){ Q.rq[k].pending=false; /* 2e passage dans la session : on confirme, sans monter */ } else { if(p.lv===0) requeue=true; p.lv=Math.min(p.lv+1,INTERVALS.length-1); } }
   else { p.lv=1; requeue=true; }
   p.due=n+INTERVALS[p.lv]; p.last=today(); delete p.state; delete p.ivl; delete p.ease; delete p.step; delete p.relearn; delete p.seenInSession;
-  S.prog[key(it.g,it.no)]=p; LS.set('cv_prog',S.prog); touchStreak();
+  S.prog[key(it.g,it.no)]=p; LS.set('cv_prog',S.prog); S.dirty[key(it.g,it.no)]=1; LS.set('cv_dirty',S.dirty); touchStreak();
   const pts=self?1:(good?3:1); S.pend+=pts; LS.set('cv_pend',S.pend); Q.pts=(Q.pts||0)+pts;
   const el=document.createElement('div'); el.className='pop'; el.style.color=good?'var(--ok)':'var(--acc)'; el.textContent='+'+pts+' pt'+(pts>1?'s':''); document.body.appendChild(el); setTimeout(()=>el.remove(),900);
   const pill=app.querySelector('#spts'); if(pill) pill.textContent=Q.pts+' pts';
@@ -127,16 +134,25 @@ function learned(d){return d.filter(x=>isAcq(P(x))).length}
 /* ====== RANKING ====== */
 let sending=null;
 async function sendScore(){
-  if(!RANK_URL||!S.me||!S.me.nick||S.pend<=0) return;
+  if(!RANK_URL||!S.me||!S.me.nick||(S.pend<=0&&!Object.keys(S.dirty).length)) return;
   if(sending) return sending;
   sending=(async()=>{try{await sendScore_()}finally{sending=null}})(); return sending;
 }
 async function sendScore_(){
   const pts=S.pend, learnedAll=Object.values(S.prog).filter(p=>(p.lv||0)>=ACQ_LV).length;
+  const keys=Object.keys(S.dirty); const delta={}; keys.forEach(k=>{const p=S.prog[k]; if(p) delta[k]=[p.lv||0,p.due||0]});
   try{
-    const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:S.me.id,nick:S.me.nick,cls:S.me.cls,grade:S.grade||1,learned:learnedAll,pts})});
-    const j=await r.json(); if(j.ok){S.pend=Math.max(0,S.pend-pts);LS.set('cv_pend',S.pend);delete S.rank[S.me.cls+':week'];delete S.rank[S.me.cls+':all'];LS.set('cv_rank',S.rank)}
+    const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:S.me.id,nick:S.me.nick,cls:S.me.cls,grade:S.grade||1,learned:learnedAll,pts,delta})});
+    const j=await r.json(); if(j.ok){S.pend=Math.max(0,S.pend-pts);LS.set('cv_pend',S.pend);keys.forEach(k=>delete S.dirty[k]);LS.set('cv_dirty',S.dirty);delete S.rank[S.me.cls+':week'];delete S.rank[S.me.cls+':all'];LS.set('cv_rank',S.rank)}
   }catch(e){}
+}
+async function restoreProgress(id){
+  try{
+    const r=await fetch(RANK_URL+'?id='+encodeURIComponent(id)+'&prog=1',{cache:'no-store'}); const j=await r.json();
+    if(!j.ok||!j.prog) return 0; let n=0;
+    for(const k in j.prog){ const [lv,due]=j.prog[k]; const cur=S.prog[k]; if(!cur||(lv||0)>(cur.lv||0)){ S.prog[k]={lv,due,ok:0,ko:0,last:today()}; n++ } }
+    LS.set('cv_prog',S.prog); if(j.nick&&!S.me.nick) S.me.nick=j.nick; return n;
+  }catch(e){ return 0 }
 }
 async function fetchRank(scope){
   const k=(S.me?S.me.cls:'')+':'+scope;
@@ -151,17 +167,19 @@ function profileView(first){
   <div class="card">
   <p class="sub">Ce pseudo apparaît dans le classement. Aucun compte, aucun mot de passe : tout reste sur ce téléphone.</p>
   <label class="sub">Pseudo <button class="back" id="rnd" style="font-size:12px;padding:0 0 0 8px">🎲 au hasard</button></label><input id="nick" maxlength="20" value="${esc(me.nick)}" placeholder="ex. Marie_P" style="width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:4px 0 12px">
-  <div class="sub" style="margin:6px 0 14px">Votre code : <b style="letter-spacing:2px">${me.id}</b> <span style="opacity:.7">— notez-le : il permet de retrouver vos points sur un autre téléphone.</span><br><button class="back" id="havecode" style="font-size:13px;padding:4px 0">J'ai déjà un code →</button>
+  <div class="sub" style="margin:6px 0 14px">Votre code : <b style="letter-spacing:2px">${me.id}</b> <span style="opacity:.7">— notez-le : il permet de retrouver vos points <b>et votre progression</b> sur un autre téléphone.</span><br><button class="back" id="havecode" style="font-size:13px;padding:4px 0">J'ai déjà un code →</button>
   <div id="codebox" style="display:none;margin-top:6px"><input id="code" maxlength="6" placeholder="ex. KPCSJ1" style="font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:12px;width:160px;text-transform:uppercase;letter-spacing:2px"> <button class="ghost" id="usecode" style="padding:10px 14px">Utiliser</button></div></div>
   <div class="foot" style="margin-top:0"><button id="save">${first?'Commencer':'Enregistrer'}</button></div>
-  <div class="src" style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
+  <div class="src" style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)"><span>🔊 Prononciation automatique</span><button class="ghost" id="tts">${S.tts?'Activée':'Désactivée'}</button></div>
+  <div class="src"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
   ${first?'<div class="foot" style="margin-top:8px"><button class="ghost" id="skip">Plus tard, sans classement</button></div>':''}
   </div>`;
   const q=s=>app.querySelector(s);
   q('#rnd').onclick=()=>{q('#nick').value=randomNick()};
+  q('#tts').onclick=()=>{S.tts=S.tts?0:1;LS.set('cv_tts',S.tts);q('#tts').textContent=S.tts?'Activée':'Désactivée';if(S.tts)speak('안녕하세요')};
   q('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});S.pend=0;LS.set('cv_pend',0);toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
   q('#havecode').onclick=()=>{q('#codebox').style.display='block';q('#code').focus()};
-  q('#usecode').onclick=()=>{const c=q('#code').value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(c)){toast('Code : 6 lettres/chiffres');return} me.id=c; q('#codebox').style.display='none'; toast('Code '+c+' utilisé — enregistrez'); app.querySelector('b[style*=letter-spacing]').textContent=c};
+  q('#usecode').onclick=()=>{const c=q('#code').value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(c)){toast('Code : 6 lettres/chiffres');return} me.id=c; q('#codebox').style.display='none'; app.querySelector('b[style*=letter-spacing]').textContent=c; toast('Récupération…'); S.me={...(S.me||{}),id:c,nick:S.me&&S.me.nick||''}; LS.set('cv_me',S.me); restoreProgress(c).then(n=>{toast(n?n+' mots récupérés':'Code enregistré'); profileView(false)})};
   q('#save').onclick=()=>{const nick=q('#nick').value.trim(), cls=''; if(!nick){toast('Choisissez un pseudo');return} S.me={id:me.id,nick,cls};LS.set('cv_me',S.me);home();if(S.pend>0)sendScore()};
   if(q('#skip')) q('#skip').onclick=()=>{S.me={id:me.id,nick:'',cls:'',skip:1};LS.set('cv_me',S.me);home()};
   if(q('#back')) q('#back').onclick=home;
@@ -212,10 +230,10 @@ function home(){
     <ol id="howb" style="margin:8px 0 0;padding-left:18px;display:none">
       <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis, mais il sera vérifié 7 jours plus tard : raté, il repart au niveau 1. <b>Pas encore</b> → à apprendre.</li>
       <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : ils reviennent à intervalles croissants (le jour même, puis 1 et 3 jours après) jusqu'à être acquis.</li>
-      <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
+      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules).</li>
     </ol>
     <div id="howp" style="margin-top:6px;display:none">
-      <p style="margin:0">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</p>
+      <p style="margin:0">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>. Votre progression est sauvegardée en ligne à chaque session : avec votre code (👤 Modifier), vous la retrouvez sur un autre téléphone.</p>
     </div>
     <ol style="display:none">
     </ol>
@@ -270,6 +288,7 @@ function start(mode){
   else if(mode==='flashr'){ const due=shuffle(dueItems()); const seen=shuffle(deck().filter(x=>P(x).lv>0&&!due.includes(x))).sort((a,b)=>P(a).lv-P(b).lv); items=[...due,...seen].slice(0,10); mode='flash' }
   else if(mode==='flashm'){ const due=shuffle(dueItems()), nw=shuffle(newItems()); items=shuffle([...due.slice(0,5),...nw.slice(0,10-Math.min(5,due.length))]).slice(0,10); mode='flash' }
   else if(mode==='rank') return rankView('week');
+  else if(mode==='daily'){ const due=shuffle(dueItems()); const nw=newItems().sort((a,b)=>a.g-b.g||a.no-b.no).slice(0,DAILY_NEW*4); items=[...due,...shuffle(nw).slice(0,DAILY_NEW)]; }
   else { let d=deck(); if(mode==='guide') d=d.filter(gdMatch); const due=shuffle(dueItems().filter(x=>d.includes(x))), nw=shuffle(newItems().filter(x=>d.includes(x))), rest=shuffle(d.filter(x=>!due.includes(x)&&!nw.includes(x))); items=[...due,...nw,...rest].slice(0,10) }
   if(!items.length){ if(mode==='flash'){toast('Tous les mots du thème ont été vus — essayez le quiz');return} toast('Rien à faire ici');return }
   Q={items,i:0,ok:0,pts:0,mode,title,rq:{}}; step();
@@ -277,12 +296,18 @@ function start(mode){
 function step(){
   if(Q.i>=Q.items.length) return finish();
   const it=Q.items[Q.i];
-  const m = Q.mode==='review' ? (Math.random()<0.5?'quiz':'guide') : Q.mode;
+  let m = Q.mode==='review' ? (Math.random()<0.5?'quiz':'guide') : Q.mode;
+  if(Q.mode==='daily'){ const p=P(it); m = p.lv===0&&!(Q.rq&&Q.rq[key(it.g,it.no)]) ? 'flash' : (Math.random()<0.5?'quiz':'guide'); }
   if(m==='flash') flash(it); else if(m==='quiz') quiz(it,false); else if(m==='quizr') quiz(it,true); else if(m==='guide'&&gdMatch(it)) guide(it); else quiz(it,false);
 }
 function flashPick(){
   const nw=newItems().length, due=dueItems().length, seen=deck().filter(x=>P(x).last).length;
   app.innerHTML=head(TITLES.flashpick)+`
+  <h2>Sens</h2>
+  <div class="grid" style="margin-bottom:6px">
+    <button class="tile" data-d="ko" style="text-align:center;${S.fdir!=='fr'?'border-color:var(--p);background:#eef2f8':''}"><b>🇰🇷 → 🇫🇷</b><span>je vois le coréen</span></button>
+    <button class="tile" data-d="fr" style="text-align:center;${S.fdir==='fr'?'border-color:var(--p);background:#eef2f8':''}"><b>🇫🇷 → 🇰🇷</b><span>je vois le français</span></button>
+  </div>
   <h2>Quels mots ?</h2>
   <div class="grid" style="grid-template-columns:1fr">
     <button class="tile" data-m="flash" ${nw?'':'disabled'}><b>✨ Nouveaux mots</b><span>${nw} pas encore vus · 10 par session</span></button>
@@ -290,20 +315,23 @@ function flashPick(){
     <button class="tile" data-m="flashm" ${nw||due?'':'disabled'}><b>🔀 Mélange</b><span>nouveaux + révision</span></button>
   </div>`;
   app.querySelector('#back').onclick=home;
+  app.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{S.fdir=b.dataset.d;LS.set('cv_fdir',S.fdir);flashPick()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
 function ctxLabel(){return (S.grade===0?'Tous niveaux':'Niveau '+S.grade)+' · '+(S.topic==='전체'?'Tous thèmes':(TOPIC_FR[S.topic]||S.topic))}
-const TITLES={list:'📋 Liste',flash:'🃏 Flashcards',flashpick:'🃏 Flashcards',flashr:'🃏 Flashcards',flashm:'🃏 Flashcards',quiz:'✅ Quiz 🇰🇷 → 🇫🇷',quizr:'✅ Quiz 🇫🇷 → 🇰🇷',guide:'✍️ Expressions',review:'🔁 Réviser',rank:'🏆 Classement'};
+const TITLES={daily:'🎯 Session du jour',list:'📋 Liste',flash:'🃏 Flashcards',flashpick:'🃏 Flashcards',flashr:'🃏 Flashcards',flashm:'🃏 Flashcards',quiz:'✅ Quiz 🇰🇷 → 🇫🇷',quizr:'✅ Quiz 🇫🇷 → 🇰🇷',guide:'✍️ Expressions',review:'🔁 Réviser',rank:'🏆 Classement'};
 function head(title,right){window.scrollTo(0,0);return `<div class="top"><button class="back" id="back">‹ Accueil</button><span>${right||''}</span></div><div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px"><b style="font-size:18px">${title}</b><span class="sub">${esc(ctxLabel())}</span></div>`}
 function shell(inner){app.innerHTML=head(Q.title||'',`<span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span>`)+inner;app.querySelector('#back').onclick=()=>{sendScore();home()}}
 function flash(it){
-  let flipped=false, rated=null;
-  shell(`<div class="card flash" id="fc"><div class="word">${esc(it.w)}</div><div class="pos">${esc(it.pos)} · ${esc(it.nat)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)}</div></div>`:''}<div class="hint">Touchez pour voir la réponse</div></div>
+  let flipped=false, rated=null; const rev=S.fdir==='fr';
+  const front = rev ? `<div class="fr" style="font-size:34px">${esc(it.fr)}</div><div class="pos">${esc(it.nat)}</div>${it.gf?`<div class="guide"><div class="f" style="font-size:18px;color:var(--ink)">${esc(it.gf)}</div></div>`:''}`
+                    : `<div class="word">${esc(it.w)} ${spk(it.w)}</div><div class="pos">${esc(it.pos)} · ${esc(it.nat)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)} ${spk(it.gd,'font-size:18px')}</div></div>`:''}`;
+  shell(`<div class="card flash" id="fc">${front}<div class="hint">Touchez pour voir la réponse</div></div>
   <div class="foot" id="rate"><button class="ko" id="no">Pas encore</button><button class="ok" id="yes">Je sais</button></div>
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   const fc=app.querySelector('#fc');
-  const flip=()=>{ if(flipped)return; flipped=true; fc.innerHTML=`<div class="word" style="font-size:30px">${esc(it.w)}</div><div class="fr">${esc(it.fr)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)}</div><div class="f">${esc(it.gf)}</div></div>`:''}` };
-  fc.onclick=flip;
+  const flip=()=>{ if(flipped)return; flipped=true; fc.innerHTML=`<div class="word" style="font-size:30px">${esc(it.w)} ${spk(it.w)}</div><div class="fr">${esc(it.fr)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)} ${spk(it.gd,'font-size:18px')}</div><div class="f">${esc(it.gf)}</div></div>`:''}`; wireSpk(); if(rev&&S.tts) speak(it.w) };
+  fc.onclick=flip; wireSpk(); if(!rev&&S.tts) speak(it.w);
   const rate=good=>{ rated=good; mark(it,good,1); if(good)Q.ok++; flip(); app.querySelector('#rate').style.display='none'; app.querySelector('#next').style.display='flex'; };
   app.querySelector('#yes').onclick=()=>rate(true);
   app.querySelector('#no').onclick=()=>rate(false);
@@ -318,7 +346,7 @@ function quiz(it,rev){
   const field=rev?'w':'fr', prompt=rev?it.fr:it.w;
   const opts=shuffle([it,...distractors(it,3,field)]);
   const ctx=rev?it.gf:it.gd;
-  shell(`<div class="card"><div class="word" style="font-size:${rev?30:40}px">${esc(prompt)}</div><div class="pos">${rev?'Quel est le mot coréen ?':esc(it.pos)+' · '+esc(it.nat)}</div>${ctx?`<div class="guide" id="ctx"><div class="k" style="font-size:${rev?17:20}px">${esc(ctx)}</div></div>`:''}</div>
+  shell(`<div class="card"><div class="word" style="font-size:${rev?30:40}px">${esc(prompt)}${rev?'':' '+spk(it.w)}</div><div class="pos">${rev?'Quel est le mot coréen ?':esc(it.pos)+' · '+esc(it.nat)}</div>${ctx?`<div class="guide" id="ctx"><div class="k" style="font-size:${rev?17:20}px">${esc(ctx)}</div></div>`:''}</div>
   <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o[field])}</button>`).join('')}</div>
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
@@ -329,6 +357,7 @@ function quiz(it,rev){
     const card=app.querySelector('.card'); card.insertAdjacentHTML('beforeend',`<div class="guide"><div class="k">${esc(it.gd||it.w)}</div><div class="f">${esc(it.gf||it.fr)}</div></div>`);
     app.querySelector('#next').style.display='flex';
   });
+  wireSpk(); if(!rev&&S.tts) speak(it.w);
   app.querySelector('#nx').onclick=()=>{Q.i++;step()};
 }
 function guide(it){
@@ -341,14 +370,14 @@ function guide(it){
     const o=opts[+b.dataset.i], good=o===it;
     app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
-    app.querySelector('.word').textContent=it.gd;
+    app.querySelector('.word').innerHTML=esc(it.gd)+' '+spk(it.gd,'font-size:18px'); wireSpk(); if(S.tts) speak(it.gd);
     const g=app.querySelector('#gf'); g.textContent=it.gf+' — '+it.w+' : '+it.fr; g.style.display='block';
     app.querySelector('#next').style.display='flex';
   });
   app.querySelector('#nx').onclick=()=>{Q.i++;step()};
 }
 function finish(){
-  sendScore();
+  sendScore(); if(Q.mode==='daily'){ LS.set('cv_daily',today()); }
   const n=Q.items.length, pct=Math.round(100*Q.ok/n);
   app.innerHTML=head(Q.title||'')+`<div class="card done"><div class="big">${pct>=80?'🎉':pct>=50?'👍':'💪'}</div><h2 style="font-size:22px;color:var(--ink);text-transform:none;letter-spacing:0">${Q.ok} / ${n} · <span style="color:var(--p)">+${Q.pts||0} pts</span></h2>
   <p class="sub">${pct>=80?'Excellent !':pct>=50?'Bien, continuez.':'On réessaie bientôt — les mots ratés reviendront vite.'}</p>
@@ -365,10 +394,11 @@ function list(){
   <div class="chips" style="margin:0 0 10px">${chip('lang','both','🇰🇷 + 🇫🇷')}${chip('lang','ko','🇰🇷 seul')}${chip('lang','fr','🇫🇷 seul')}</div>
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
   (d.length?d.map((x,i)=>{const p=P(x), ko=LF.lang!=='fr', fr=LF.lang!=='ko';
-    return `<div class="card lrow" data-i="${i}" style="padding:12px 16px;margin:6px 0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer" class="ltxt"><b style="font-size:19px" data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute);cursor:pointer" class="ltxt">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div>
+    return `<div class="card lrow" data-i="${i}" style="padding:12px 16px;margin:6px 0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer" class="ltxt"><b style="font-size:19px"><span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.w)}</span> ${spk(x.w,'font-size:16px;padding:2px 4px')}</b><span style="color:var(--p);font-weight:600;text-align:right" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.fr)}</span></div><div style="font-size:13px;color:var(--mute);cursor:pointer" class="ltxt">${esc(x.pos)}${x.gd?` · <span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd)}</span>${x.gf?` <span data-h data-l="fr" class="${fr?'':'hid'}">— ${esc(x.gf)}</span>`:''}`:''}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><div class="bar lbar lvbar" style="height:5px;flex:1"><i style="width:${Math.round(100*lvOf(p)/6)}%"></i></div><span class="sub ldue" style="font-size:11px;white-space:nowrap;min-width:70px;text-align:right">${dueLabel(p)}</span><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
    :'<div class="card sub" style="text-align:center">Aucun mot dans cette sélection</div>');
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{LF[b.dataset.f]=b.dataset.v;list()});
+  wireSpk();
   app.querySelectorAll('.lrow').forEach(r=>{
     const it=d[+r.dataset.i];
     r.querySelectorAll('.ltxt').forEach(t=>t.onclick=()=>{const hs=[...r.querySelectorAll('[data-h]')]; const anyHid=hs.some(e=>e.classList.contains('hid')); hs.forEach(e=>{ if(anyHid) e.classList.remove('hid'); else if((LF.lang==='ko'&&e.dataset.l==='fr')||(LF.lang==='fr'&&e.dataset.l==='ko')) e.classList.add('hid') })});

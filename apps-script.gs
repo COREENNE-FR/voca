@@ -8,15 +8,27 @@
 var SHEET = '점수';
 var MAX_PTS_PER_DAY = Infinity; // pas de plafond journalier (mettre un nombre, ex. 1000, pour en activer un)
 var CACHE_SEC = 60;          // cache du classement
+var PROG_COL = 13, PROG_CHUNKS = 8, CHUNK = 45000; // progression (JSON découpé en cellules de 45 000 caractères)
+function readProg_(sh, row) {
+  var cells = sh.getRange(row, PROG_COL, 1, PROG_CHUNKS).getValues()[0];
+  var txt = cells.map(function (c) { return c ? String(c) : ''; }).join('');
+  try { return txt ? JSON.parse(txt) : {}; } catch (e) { return {}; }
+}
+function writeProg_(sh, row, prog) {
+  var txt = JSON.stringify(prog), cells = [];
+  for (var i = 0; i < PROG_CHUNKS; i++) cells.push(txt.substring(i * CHUNK, (i + 1) * CHUNK));
+  sh.getRange(row, PROG_COL, 1, PROG_CHUNKS).setValues([cells]);
+}
 
 function sheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sh = ss.getSheetByName(SHEET);
   if (!sh) {
     sh = ss.insertSheet(SHEET);
-    sh.appendRow(['id','닉네임','반코드','급수','습득단어','주간점수','주차','총점','최근학습','생성일','오늘점수','오늘']);
+    sh.appendRow(['id','닉네임','반코드','급수','습득단어','주간점수','주차','총점','최근학습','생성일','오늘점수','오늘','진도1','진도2','진도3','진도4','진도5','진도6','진도7','진도8']);
     sh.setFrozenRows(1);
   }
+  if (!sh.getRange(1, PROG_COL).getValue()) sh.getRange(1, PROG_COL, 1, PROG_CHUNKS).setValues([['진도1','진도2','진도3','진도4','진도5','진도6','진도7','진도8']]);
   return sh;
 }
 function weekKey_(d) {
@@ -35,6 +47,13 @@ function clean_(s, n) { return String(s || '').replace(/[\r\n\t<>]/g, '').trim()
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
+  if (p.prog && p.id) {
+    var id0 = clean_(p.id, 40), sh0 = sheet_(), n0 = sh0.getLastRow();
+    var ids0 = n0 > 1 ? sh0.getRange(2, 1, n0 - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+    var i0 = ids0.indexOf(id0);
+    if (i0 < 0) return out_({ ok: false, err: 'inconnu' });
+    return out_({ ok: true, nick: sh0.getRange(i0 + 2, 2).getValue(), prog: readProg_(sh0, i0 + 2) });
+  }
   var cls = clean_(p.cls, 20).toUpperCase();
   var scope = p.scope === 'all' ? 'all' : 'week';
   var key = 'rank:' + cls + ':' + scope;
@@ -91,6 +110,11 @@ function doPost(e) {
     weekly += allowed;
     var total = Number(row[7]) + allowed;
     sh.getRange(i, 2, 1, 11).setValues([[nick, cls, grade, learned, weekly, wk, total, now, row[9] || now, todayPts + allowed, dk]]);
+    if (b.delta && typeof b.delta === 'object') {
+      var prog = readProg_(sh, i), k, v, cnt = 0;
+      for (k in b.delta) { v = b.delta[k]; if (/^[1-6]-\d{1,5}$/.test(k) && v && v.length === 2) { prog[k] = [Math.max(0, Math.min(6, +v[0] || 0)), +v[1] || 0]; cnt++; } if (cnt > 20000) break; }
+      writeProg_(sh, i, prog);
+    }
 
     var cache = CacheService.getScriptCache();
     cache.removeAll(['rank:' + cls + ':week', 'rank:' + cls + ':all', 'rank::week', 'rank::all']);
