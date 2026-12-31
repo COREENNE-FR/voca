@@ -141,8 +141,13 @@ function mark(it,good,self){
   const pill=app.querySelector('#spts'); if(pill) pill.textContent=Q.pts+' pts';
 }
 /* ====== RANKING ====== */
+let sending=null;
 async function sendScore(){
-  if(!RANK_URL||!S.me||S.pend<=0) return;
+  if(!RANK_URL||!S.me||!S.me.nick||S.pend<=0) return;
+  if(sending) return sending;
+  sending=(async()=>{try{await sendScore_()}finally{sending=null}})(); return sending;
+}
+async function sendScore_(){
   const pts=S.pend, learnedAll=Object.values(S.prog).filter(p=>p.lv>=3).length;
   try{
     const r=await fetch(RANK_URL,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({id:S.me.id,nick:S.me.nick,cls:S.me.cls,grade:S.grade,learned:learnedAll,pts})});
