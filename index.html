@@ -133,8 +133,8 @@ async function fetchRank(scope){
 }
 function profileView(first){
   const me=S.me||{id:uid(),nick:'',cls:''};
-  app.innerHTML=`${first?'':'<div class="top"><button class="back" id="back">‹ Accueil</button></div>'}
-  <div class="card"><h2 style="margin-top:0;text-transform:none;letter-spacing:0;font-size:20px;color:var(--ink)">${first?'Bienvenue !':'Mon profil'}</h2>
+  app.innerHTML=head('👤 Mon profil')+`
+  <div class="card">
   <p class="sub">Ce pseudo apparaît dans le classement. Aucun compte, aucun mot de passe : tout reste sur ce téléphone.</p>
   <label class="sub">Pseudo <button class="back" id="rnd" style="font-size:12px;padding:0 0 0 8px">🎲 au hasard</button></label><input id="nick" maxlength="20" value="${esc(me.nick)}" placeholder="ex. Marie_P" style="width:100%;font:inherit;font-size:18px;padding:12px;border:1px solid var(--line);border-radius:12px;margin:4px 0 12px">
   <div class="sub" style="margin:6px 0 14px">Votre code : <b style="letter-spacing:2px">${me.id}</b> <span style="opacity:.7">— notez-le : il permet de retrouver vos points sur un autre téléphone.</span><br><button class="back" id="havecode" style="font-size:13px;padding:4px 0">J'ai déjà un code →</button>
@@ -157,7 +157,7 @@ function rankView(scope){
   const k=(S.me?S.me.cls:'')+':'+scope, cached=S.rank[k];
   const draw=(j,loading)=>{
     const rows=(j&&j.top)||[];
-    app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span class="pill">🏆 Top 50</span></div>
+    app.innerHTML=head(TITLES.rank,`<span class="pill">Top 50</span>`)+`
     <div class="chips"><button class="chip ${scope==='week'?'on':''}" id="w">Cette semaine</button><button class="chip ${scope==='all'?'on':''}" id="a">Depuis le début</button></div>
     <div class="card" style="padding:6px 0">${rows.length?rows.map((r,i)=>`<div style="display:flex;align-items:center;gap:12px;padding:10px 16px;${S.me&&r.nick===S.me.nick?'background:#fff8e1':''}"><b style="width:28px;color:var(--mute)">${i<3?['🥇','🥈','🥉'][i]:i+1}</b><span style="flex:1;font-weight:600">${esc(r.nick)}</span><span class="sub">${r.learned} acquis</span><b style="color:var(--p)">${r.pts} pts</b></div>`).join(''):`<div class="sub" style="padding:20px;text-align:center">${loading?'Chargement…':'Personne pour l\'instant — soyez le premier !'}</div>`}</div>
     <div class="src"><span>${loading?'Mise à jour…':(j?'Actualisé '+new Date(j.at).toTimeString().slice(0,5):'')}</span><span>Quiz/Expressions : bonne +3, fausse +1 · Flashcards : +1</span></div>`;
@@ -235,7 +235,7 @@ function home(){
 
 let Q={items:[],i:0,ok:0,mode:''};
 function start(mode){
-  let items;
+  let items; const title=TITLES[mode]||'';
   if(mode==='review') items=shuffle(dueItems()).slice(0,20);
   else if(mode==='flash') items=shuffle(newItems()).slice(0,10);
   else if(mode==='list') return list();
@@ -245,7 +245,7 @@ function start(mode){
   else if(mode==='rank') return rankView('week');
   else { let d=deck(); if(mode==='guide') d=d.filter(gdMatch); const due=shuffle(dueItems().filter(x=>d.includes(x))), nw=shuffle(newItems().filter(x=>d.includes(x))), rest=shuffle(d.filter(x=>!due.includes(x)&&!nw.includes(x))); items=[...due,...nw,...rest].slice(0,10) }
   if(!items.length){ if(mode==='flash'){toast('Tous les mots du thème ont été vus — essayez le quiz');return} toast('Rien à faire ici');return }
-  Q={items,i:0,ok:0,pts:0,mode}; step();
+  Q={items,i:0,ok:0,pts:0,mode,title}; step();
 }
 function step(){
   if(Q.i>=Q.items.length) return finish();
@@ -255,9 +255,8 @@ function step(){
 }
 function flashPick(){
   const nw=newItems().length, due=dueItems().length, seen=deck().filter(x=>P(x).last).length;
-  app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button></div>
-  <div class="sub" style="margin:-4px 0 8px;text-align:center">${esc(ctxLabel())}</div>
-  <h2>🃏 Flashcards — quels mots ?</h2>
+  app.innerHTML=head(TITLES.flashpick)+`
+  <h2>Quels mots ?</h2>
   <div class="grid" style="grid-template-columns:1fr">
     <button class="tile" data-m="flash" ${nw?'':'disabled'}><b>✨ Nouveaux mots</b><span>${nw} pas encore vus · 10 par session</span></button>
     <button class="tile" data-m="flashr" ${seen?'':'disabled'}><b>🔁 Révision</b><span>${due} à revoir aujourd'hui${seen>due?' · puis les mots les moins sûrs':''}</span></button>
@@ -267,7 +266,9 @@ function flashPick(){
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
 function ctxLabel(){return (S.grade===0?'Tous niveaux':'Niveau '+S.grade)+' · '+(S.topic==='전체'?'Tous thèmes':(TOPIC_FR[S.topic]||S.topic))}
-function shell(inner){app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span><span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span></span></div><div class="sub" style="margin:-4px 0 8px;text-align:center">${esc(ctxLabel())}</div>${inner}`;app.querySelector('#back').onclick=()=>{sendScore();home()}}
+const TITLES={list:'📋 Liste',flash:'🃏 Flashcards',flashpick:'🃏 Flashcards',flashr:'🃏 Flashcards',flashm:'🃏 Flashcards',quiz:'✅ Quiz 🇰🇷 → 🇫🇷',quizr:'✅ Quiz 🇫🇷 → 🇰🇷',guide:'✍️ Expressions',review:'🔁 Réviser',rank:'🏆 Classement'};
+function head(title,right){window.scrollTo(0,0);return `<div class="top"><button class="back" id="back">‹ Accueil</button><span>${right||''}</span></div><div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px"><b style="font-size:18px">${title}</b><span class="sub">${esc(ctxLabel())}</span></div>`}
+function shell(inner){app.innerHTML=head(Q.title||'',`<span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span>`)+inner;app.querySelector('#back').onclick=()=>{sendScore();home()}}
 function flash(it){
   let flipped=false, rated=null;
   shell(`<div class="card flash" id="fc"><div class="word">${esc(it.w)}</div><div class="pos">${esc(it.pos)} · ${esc(it.nat)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)}</div></div>`:''}<div class="hint">Touchez pour voir la réponse</div></div>
@@ -322,18 +323,17 @@ function guide(it){
 function finish(){
   sendScore();
   const n=Q.items.length, pct=Math.round(100*Q.ok/n);
-  app.innerHTML=`<div class="card done"><div class="big">${pct>=80?'🎉':pct>=50?'👍':'💪'}</div><h2 style="font-size:22px;color:var(--ink);text-transform:none;letter-spacing:0">${Q.ok} / ${n} · <span style="color:var(--p)">+${Q.pts||0} pts</span></h2>
+  app.innerHTML=head(Q.title||'')+`<div class="card done"><div class="big">${pct>=80?'🎉':pct>=50?'👍':'💪'}</div><h2 style="font-size:22px;color:var(--ink);text-transform:none;letter-spacing:0">${Q.ok} / ${n} · <span style="color:var(--p)">+${Q.pts||0} pts</span></h2>
   <p class="sub">${pct>=80?'Excellent !':pct>=50?'Bien, continuez.':'On réessaie bientôt — les mots ratés reviendront vite.'}</p>
   <div class="foot"><button class="ghost" id="again">Encore</button><button id="home">Accueil</button></div></div>`;
-  app.querySelector('#again').onclick=()=>start(Q.mode); app.querySelector('#home').onclick=home;
+  app.querySelector('#again').onclick=()=>start(Q.mode); app.querySelector('#home').onclick=home; app.querySelector('#back').onclick=home;
 }
 let LF={know:'all',lang:'both'};
 function list(){
   let d=deck();
   if(LF.know==='known') d=d.filter(x=>P(x).lv>=3); else if(LF.know==='learning') d=d.filter(x=>P(x).lv>0&&P(x).lv<3); else if(LF.know==='new') d=d.filter(x=>P(x).lv===0);
   const chip=(g,v,t)=>`<button class="chip ${LF[g]===v?'on':''}" data-f="${g}" data-v="${v}">${t}</button>`;
-  app.innerHTML=`<div class="top"><button class="back" id="back">‹ Accueil</button><span class="pill">${d.length} mots</span></div>
-  <div class="sub" style="margin:-4px 0 8px;text-align:center">${esc(ctxLabel())}</div>
+  app.innerHTML=head(TITLES.list,`<span class="pill">${d.length} mots</span>`)+`
   <div class="chips" style="margin:4px 0 6px">${chip('know','all','Tous')}${chip('know','known','Acquis')}${chip('know','learning','En cours')}${chip('know','new','Pas encore vus')}</div>
   <div class="chips" style="margin:0 0 10px">${chip('lang','both','🇰🇷 + 🇫🇷')}${chip('lang','ko','🇰🇷 seul')}${chip('lang','fr','🇫🇷 seul')}</div>
   <div class="sub" style="margin-bottom:8px">${LF.lang==='both'?'':'Touchez une ligne pour révéler l\'autre langue'}</div>`+
