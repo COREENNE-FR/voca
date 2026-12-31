@@ -206,7 +206,19 @@ function home(){
       <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : 3 bonnes réponses espacées (J+1, J+3) → acquis. Une erreur → on repart du début.</li>
       <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
     </ol>
-    <div id="howp" style="margin-top:6px;display:none">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</div>
+    <div id="howp" style="margin-top:6px;display:none">
+      <p style="margin:0 0 8px">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</p>
+      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation, de 0 à 6. Elle monte d'un cran à chaque bonne réponse, mais seulement quand le mot revient en révision :</p>
+      <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
+        <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">niveau 1</td><td><div class="bar" style="height:4px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px;white-space:nowrap">1<sup>re</sup> bonne réponse → revient le lendemain</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 2</td><td><div class="bar" style="height:4px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px">→ revient 3 jours après</td></tr>
+        <tr><td style="padding:2px 6px 2px 0"><b>niveau 3</b></td><td><div class="bar" style="height:4px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px"><b>acquis</b> (ou <b>Je sais</b> en flashcard) → 7 jours</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 4</td><td><div class="bar" style="height:4px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px">→ 14 jours</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 5</td><td><div class="bar" style="height:4px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px">→ 30 jours</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 6</td><td><div class="bar" style="height:4px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px">mémoire à long terme → 60 jours</td></tr>
+      </table>
+      <p style="margin:0">Une erreur ramène le mot au niveau 1. Les mots à revoir du jour apparaissent dans <b>🔁 Réviser</b> (et en priorité dans les quiz).</p>
+    </div>
     <ol style="display:none">
     </ol>
   </div>
