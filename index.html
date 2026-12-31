@@ -237,7 +237,27 @@ function home(){
         <li><b>Familiarité et utilité</b> — enquêtes auprès de professeurs et d'apprenants, puis validation par un panel d'experts.</li>
       </ul>
       <p style="margin:0 0 8px"><b>Les 6 niveaux</b> ont ensuite été fixés d'après le niveau où chaque mot apparaît pour la première fois dans les manuels, sa fréquence au TOPIK et le jugement des experts : 1급 735 mots, 2급 1 100, 3급 1 655, 4급 2 200, 5급 2 365, 6급 2 580.</p>
-      <p style="margin:0">Le <b>길잡이말</b> (mot-guide) est l'expression la plus typique où le mot apparaît ; il fait partie de la liste officielle. Les traductions françaises, le classement par thème et cette application sont l'œuvre de COREENNE.FR, qui n'est pas un service de l'Institut.</p>`)}`;
+      <p style="margin:0">Le <b>길잡이말</b> (mot-guide) est l'expression la plus typique où le mot apparaît ; il fait partie de la liste officielle. Les traductions françaises, le classement par thème et cette application sont l'œuvre de COREENNE.FR, qui n'est pas un service de l'Institut.</p>`)}
+  ${fold('how','💡 Comment utiliser l\'appli',`<ol style="margin:0;padding-left:18px">
+      <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis, mais il sera vérifié 7 jours plus tard : raté, il repart au niveau 1. <b>Pas encore</b> → à apprendre.</li>
+      <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : ils reviennent à intervalles croissants (le jour même, puis 1 et 3 jours après) jusqu'à être acquis.</li>
+      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules).</li>
+    </ol><p style="margin:8px 0 0">Cinq à dix minutes par jour suffisent.</p>`)}
+  ${fold('mem','🧠 Comment fonctionne la mémorisation',`
+      <p style="margin:0 0 8px">L'appli utilise la <b>répétition espacée</b> : chaque mot revient juste avant que vous l'oubliiez, et de moins en moins souvent à mesure que vous le connaissez.</p>
+      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation (0 à 6). Chaque bonne réponse monte d'un niveau ; le trait au milieu = <b>acquis</b>.</p>
+      <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
+        <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">niveau 1</td><td style="width:34%"><div class="bar lvbar" style="height:5px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px">revient dans la session, puis <b>1 jour</b> après</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 2</td><td><div class="bar lvbar" style="height:5px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px"><b>3 jours</b></td></tr>
+        <tr><td style="padding:2px 6px 2px 0"><b>niveau 3</b></td><td><div class="bar lvbar" style="height:5px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px"><b>acquis</b> · <b>7 jours</b> — <b>Je sais</b> y mène directement, mais la vérification 7 jours après compte comme un vrai test</td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 4</td><td><div class="bar lvbar" style="height:5px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px"><b>21 jours</b></td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 5</td><td><div class="bar lvbar" style="height:5px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px"><b>49 jours</b></td></tr>
+        <tr><td style="padding:2px 6px 2px 0">niveau 6</td><td><div class="bar lvbar" style="height:5px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px"><b>98 jours</b>, puis tous les 98 jours</td></tr>
+      </table>
+      <p style="margin:0">Une erreur, à n'importe quel niveau (même acquis) : le mot revient tout de suite dans la session et repart au niveau 1. La date du prochain passage est affichée dans la 📋 Liste.</p>`)}
+  ${fold('pts','🏆 Points et classement',`<p style="margin:0">Toutes les activités rapportent des points : bonne réponse <b>+3</b>, essai <b>+1</b>, flashcard <b>+1</b>. Ils alimentent le <b>🏆 Classement</b> (cette semaine / depuis le début), sous votre pseudo, modifiable dans 👤 Modifier.</p>`)}
+  ${fold('save','💾 Sauvegarde et récupération',`<p style="margin:0">Votre progression est enregistrée sur ce téléphone et sauvegardée en ligne à chaque session. Pour la retrouver sur un autre téléphone : 👤 Modifier → « J'ai déjà un code » → entrez votre code à 6 caractères (il est affiché dans 👤 Modifier). Notez-le quelque part !</p>`)}
+  ${fold('inst','📱 Installer sur le téléphone',`<p style="margin:0">Ajoutez cette page à l'écran d'accueil : elle s'ouvrira comme une application, sans barre d'adresse.<br>· <b>iPhone</b> (Safari) : bouton Partager → « Sur l'écran d'accueil »<br>· <b>Android</b> (Chrome) : menu ⋮ → « Ajouter à l'écran d'accueil »<br>· <b>Ordinateur</b> (Chrome, Edge) : icône « Installer » à droite de la barre d'adresse</p>`)}`;
   app.querySelectorAll('[data-g]').forEach(b=>b.onclick=async()=>{S.grade=+b.dataset.g;LS.set('cv_grade',S.grade);S.topic='전체';const need=S.grade===0?[1,2,3,4,5,6]:[S.grade];if(need.some(x=>!S.data[x])){app.innerHTML='<div class="card" style="text-align:center;color:var(--mute)">Chargement…</div>';await Promise.all(need.map(loadGrade))}home()});
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;LS.set('cv_topic',S.topic);home()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
@@ -297,26 +317,6 @@ function flashPick(){
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
 function ctxLabel(){return (S.grade===0?'Tous niveaux':'Niveau '+S.grade)+' · '+(S.topic==='전체'?'Tous thèmes':(TOPIC_FR[S.topic]||S.topic))}
-  ${fold('how','💡 Comment utiliser l\'appli',`<ol style="margin:0;padding-left:18px">
-      <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis, mais il sera vérifié 7 jours plus tard : raté, il repart au niveau 1. <b>Pas encore</b> → à apprendre.</li>
-      <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : ils reviennent à intervalles croissants (le jour même, puis 1 et 3 jours après) jusqu'à être acquis.</li>
-      <li>Chaque jour, <b>🎯 Session du jour</b> : les mots à revoir + 10 nouveaux, en un bouton (ou <b>🔁 Réviser</b> pour les révisions seules).</li>
-    </ol><p style="margin:8px 0 0">Cinq à dix minutes par jour suffisent.</p>`)}
-  ${fold('mem','🧠 Comment fonctionne la mémorisation',`
-      <p style="margin:0 0 8px">L'appli utilise la <b>répétition espacée</b> : chaque mot revient juste avant que vous l'oubliiez, et de moins en moins souvent à mesure que vous le connaissez.</p>
-      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation (0 à 6). Chaque bonne réponse monte d'un niveau ; le trait au milieu = <b>acquis</b>.</p>
-      <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
-        <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">niveau 1</td><td style="width:34%"><div class="bar lvbar" style="height:5px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px">revient dans la session, puis <b>1 jour</b> après</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 2</td><td><div class="bar lvbar" style="height:5px"><i style="width:33%"></i></div></td><td style="padding:2px 0 2px 8px"><b>3 jours</b></td></tr>
-        <tr><td style="padding:2px 6px 2px 0"><b>niveau 3</b></td><td><div class="bar lvbar" style="height:5px"><i style="width:50%"></i></div></td><td style="padding:2px 0 2px 8px"><b>acquis</b> · <b>7 jours</b> — <b>Je sais</b> y mène directement, mais la vérification 7 jours après compte comme un vrai test</td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 4</td><td><div class="bar lvbar" style="height:5px"><i style="width:67%"></i></div></td><td style="padding:2px 0 2px 8px"><b>21 jours</b></td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 5</td><td><div class="bar lvbar" style="height:5px"><i style="width:83%"></i></div></td><td style="padding:2px 0 2px 8px"><b>49 jours</b></td></tr>
-        <tr><td style="padding:2px 6px 2px 0">niveau 6</td><td><div class="bar lvbar" style="height:5px"><i style="width:100%"></i></div></td><td style="padding:2px 0 2px 8px"><b>98 jours</b>, puis tous les 98 jours</td></tr>
-      </table>
-      <p style="margin:0">Une erreur, à n'importe quel niveau (même acquis) : le mot revient tout de suite dans la session et repart au niveau 1. La date du prochain passage est affichée dans la 📋 Liste.</p>`)}
-  ${fold('pts','🏆 Points et classement',`<p style="margin:0">Toutes les activités rapportent des points : bonne réponse <b>+3</b>, essai <b>+1</b>, flashcard <b>+1</b>. Ils alimentent le <b>🏆 Classement</b> (cette semaine / depuis le début), sous votre pseudo, modifiable dans 👤 Modifier.</p>`)}
-  ${fold('save','💾 Sauvegarde et récupération',`<p style="margin:0">Votre progression est enregistrée sur ce téléphone et sauvegardée en ligne à chaque session. Pour la retrouver sur un autre téléphone : 👤 Modifier → « J'ai déjà un code » → entrez votre code à 6 caractères (il est affiché dans 👤 Modifier). Notez-le quelque part !</p>`)}
-  ${fold('inst','📱 Installer sur le téléphone',`<p style="margin:0">Ajoutez cette page à l'écran d'accueil : elle s'ouvrira comme une application, sans barre d'adresse.<br>· <b>iPhone</b> (Safari) : bouton Partager → « Sur l'écran d'accueil »<br>· <b>Android</b> (Chrome) : menu ⋮ → « Ajouter à l'écran d'accueil »<br>· <b>Ordinateur</b> (Chrome, Edge) : icône « Installer » à droite de la barre d'adresse</p>`)}
 const TITLES={daily:'🎯 Session du jour',quizpick:'✅ Quiz',list:'📋 Liste',flash:'🃏 Flashcards',flashpick:'🃏 Flashcards',flashr:'🃏 Flashcards',flashm:'🃏 Flashcards',quiz:'✅ Quiz 🇰🇷 → 🇫🇷',quizr:'✅ Quiz 🇫🇷 → 🇰🇷',guide:'✍️ Expressions',review:'🔁 Réviser',rank:'🏆 Classement'};
 function head(title,right){window.scrollTo(0,0);return `<div class="top"><button class="back" id="back">‹ Accueil</button><span>${right||''}</span></div><div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px"><b style="font-size:18px">${title}</b><span class="sub">${esc(ctxLabel())}</span></div>`}
 function shell(inner){app.innerHTML=head(Q.title||'',`<span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span>`)+inner;app.querySelector('#back').onclick=()=>{sendScore();home()}}
