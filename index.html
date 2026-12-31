@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <title>Vocabulaire TOPIK — COREENNE.FR</title>
-<meta name="claude:search" content="Application mobile d'apprentissage du vocabulaire coréen TOPIK (niveaux 1 à 6, 10 635 mots) avec traductions françaises. On choisit un niveau et un thème, puis on révise avec des cartes, des quiz à choix multiples et des expressions à compléter ; la progression (répétition espacée) est gardée sur le téléphone, avec un classement sous pseudo. Ressemble à Quizlet ou Anki.">
+<meta name="claude:search" content="Application mobile d'apprentissage du vocabulaire coréen TOPIK (niveaux 1 à 6, 10 635 mots) avec traductions françaises. On choisit un niveau et un thème, puis on révise avec des cartes, des quiz à choix multiples et des expressions à compléter ; la progression (répétition espacée) est gardée sur le téléphone, avec un classement sous pseudo. Application de répétition espacée.">
 <style>
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1b1b1f;--mute:#6b6f76;--line:#e6e2d9;--p:#1d3557;--p2:#2a4a7a;--ok:#2a9d6f;--ko:#d1495b;--acc:#e9c46a;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -71,7 +71,7 @@ a{color:var(--p)}
 /* ====== CONFIG ====== */
 const TOPICS = ["개인 신상","주거와 환경","일상생활","쇼핑","식음료","공공 서비스","여가와 오락","일과 직업","대인 관계","건강","기후","여행","교통","교육","사회","예술","전문 분야","일반"];
 const TOPIC_FR = {"개인 신상":"Identité & famille","주거와 환경":"Logement & environnement","일상생활":"Vie quotidienne","쇼핑":"Shopping","식음료":"Nourriture & boissons","공공 서비스":"Services publics","여가와 오락":"Loisirs","일과 직업":"Travail","대인 관계":"Relations","건강":"Santé & corps","기후":"Météo & saisons","여행":"Voyage","교통":"Transports & lieux","교육":"Études","사회":"Société","예술":"Arts","전문 분야":"Domaines spécialisés","일반":"Général"};
-// Planification type Anki (SM-2) : étapes d'apprentissage dans la session, puis intervalles × facilité (2.5)
+// Planification par répétition espacée (algorithme SM-2) : étapes d'apprentissage dans la session, puis intervalles × facilité (2.5)
 const OLD_INTERVALS=[0,1,3,7,14,30,60];
 const EASY_IVL=4, GRAD_IVL=1, EASE0=2.5, EASE_MIN=1.3, ACQ_IVL=4;
 function lvOf(p){ if(!p||p.state==='new'||p.state===undefined&&!p.ivl) return 0; if(p.state==='learn'||p.state==='relearn') return 1; const i=p.ivl||0; return i>=60?6:i>=21?5:i>=10?4:i>=ACQ_IVL?3:2 }
@@ -127,7 +127,7 @@ function mark(it,good,self){
   const pts=self?1:(good?3:1); S.pend+=pts; LS.set('cv_pend',S.pend); Q.pts=(Q.pts||0)+pts;
   const el=document.createElement('div'); el.className='pop'; el.style.color=good?'var(--ok)':'var(--acc)'; el.textContent='+'+pts+' pt'+(pts>1?'s':''); document.body.appendChild(el); setTimeout(()=>el.remove(),900);
   const pill=app.querySelector('#spts'); if(pill) pill.textContent=Q.pts+' pts';
-  // étape d'apprentissage : le mot revient plus tard dans la même session (comme les 10 min d'Anki)
+  // étape d'apprentissage : le mot revient plus tard dans la même session (étape d'apprentissage)
   if(requeue&&Q.items&&Q.items.length&&Q.mode){ Q.rq=Q.rq||{}; const k=key(it.g,it.no); if((Q.rq[k]||0)<2){ Q.rq[k]=(Q.rq[k]||0)+1; const pos=Math.min(Q.items.length,Q.i+1+3+Math.floor(Math.random()*3)); Q.items.splice(pos,0,it); } }
 }
 function touchStreak(){const t=today(); if(S.streak.last===t) return; const y=new Date(Date.now()-864e5).toISOString().slice(0,10); S.streak={last:t,n:S.streak.last===y?S.streak.n+1:1}; LS.set('cv_streak',S.streak)}
@@ -235,8 +235,8 @@ function home(){
   <div class="card" style="margin-top:10px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="memt"><b style="color:var(--ink)">🧠 Comment fonctionne la mémorisation</b><span>▼</span></div>
     <div id="memb" style="display:none;margin-top:8px">
-      <p style="margin:0 0 8px">L'appli utilise la <b>répétition espacée</b> (la méthode d'Anki) : chaque mot revient juste avant que vous l'oubliiez, et de moins en moins souvent à mesure que vous le connaissez.</p>
-      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = sa mémorisation (méthode Anki). Le trait au milieu = <b>acquis</b>.</p>
+      <p style="margin:0 0 8px">L'appli utilise la <b>répétition espacée</b> : chaque mot revient juste avant que vous l'oubliiez, et de moins en moins souvent à mesure que vous le connaissez.</p>
+      <p style="margin:0 0 4px"><b>La barre sous chaque mot</b> = son niveau de mémorisation. Le trait au milieu = <b>acquis</b>.</p>
       <table style="border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:12px">
         <tr><td style="padding:2px 6px 2px 0;white-space:nowrap">nouveau</td><td style="width:34%"><div class="bar lvbar" style="height:5px"><i style="width:0%"></i></div></td><td style="padding:2px 0 2px 8px">jamais vu</td></tr>
         <tr><td style="padding:2px 6px 2px 0">en cours</td><td><div class="bar lvbar" style="height:5px"><i style="width:17%"></i></div></td><td style="padding:2px 0 2px 8px">2 bonnes réponses dans la session → revient demain</td></tr>
