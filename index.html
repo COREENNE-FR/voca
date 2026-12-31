@@ -413,7 +413,7 @@ function list(){
       <span style="grid-area:2/1;font-size:13px;color:var(--mute);min-width:0"><span data-h data-l="ko" class="${ko?'':'hid'}">${esc(x.gd||'')}</span>${x.gd?' '+spk(x.gd,'font-size:14px;padding:0 2px'):''}</span>
       <span style="grid-area:2/3;font-size:13px;color:var(--mute);text-align:right;min-width:0" data-h data-l="fr" class="${fr?'':'hid'}">${esc(x.gf||'')}</span>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><div class="bar lbar lvbar" style="height:5px;flex:1"><i style="width:${Math.round(100*lvOf(p)/6)}%"></i></div><span class="sub ldue" style="font-size:11px;white-space:nowrap;min-width:70px;text-align:right">${dueLabel(p)}</span><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
+    <div style="display:flex;align-items:center;gap:8px;margin-top:8px"><button class="ko lno" style="padding:6px 10px;font-size:12px;border-radius:8px">Pas encore</button><div style="flex:1"><div class="bar lbar lvbar" style="height:5px"><i style="width:${Math.round(100*lvOf(p)/6)}%"></i></div><div class="sub ldue" style="font-size:11px;text-align:center;margin-top:3px;min-height:14px">${dueLabel(p)}</div></div><button class="ok lyes" style="padding:6px 10px;font-size:12px;border-radius:8px">Je sais</button></div></div>`}).join('')
    :'<div class="card sub" style="text-align:center">Aucun mot dans cette sélection</div>');
   app.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{LF[b.dataset.f]=b.dataset.v;list()});
   wireSpk();
