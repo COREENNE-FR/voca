@@ -221,7 +221,10 @@ function home(){
     <ol id="howb" class="sub" style="margin:8px 0 0;padding-left:18px;line-height:1.6;${LS.get('cv_how',1)?'':'display:none'}">
       <li><b>🃏 Flashcards</b> d'abord : passez les mots du thème. <b>Je sais</b> → le mot est acquis (vérifié dans 7 jours). <b>Pas encore</b> → à apprendre.</li>
       <li><b>✅ Quiz</b> et <b>✍️ Expressions</b> pour les mots à apprendre : 3 bonnes réponses espacées (J+1, J+3) → acquis. Une erreur → on repart du début.</li>
-      <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour. Les points vont au <b>🏆 Classement</b>.</li>
+      <li>Chaque jour, <b>🔁 Réviser</b> les mots du jour.</li>
+    </ol>
+    <div class="sub" id="howp" style="margin-top:6px;${LS.get('cv_how',1)?'':'display:none'}">Toutes les activités rapportent des points (bonne réponse +3, essai +1, flashcard +1) → <b>🏆 Classement</b>.</div>
+    <ol style="display:none">
     </ol>
   </div>
   <h2>Niveau</h2>
@@ -253,7 +256,7 @@ function home(){
   app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.t;LS.set('cv_topic',S.topic);home()});
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
   app.querySelector('#me').onclick=()=>profileView(false);
-  app.querySelector('#howt').onclick=()=>{const v=!LS.get('cv_how',1);LS.set('cv_how',v?1:0);app.querySelector('#howb').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
+  app.querySelector('#howt').onclick=()=>{const v=!LS.get('cv_how',1);LS.set('cv_how',v?1:0);app.querySelector('#howb').style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
   app.querySelector('#refresh').onclick=async()=>{toast('Mise à jour…');await loadGrade(g,true);home();toast('Données : '+S.src[g])};
   app.querySelector('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
 }
