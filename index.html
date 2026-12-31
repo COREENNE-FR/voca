@@ -140,10 +140,12 @@ function profileView(first){
   <div class="sub" style="margin:6px 0 14px">Votre code : <b style="letter-spacing:2px">${me.id}</b> <span style="opacity:.7">— notez-le : il permet de retrouver vos points sur un autre téléphone.</span><br><button class="back" id="havecode" style="font-size:13px;padding:4px 0">J'ai déjà un code →</button>
   <div id="codebox" style="display:none;margin-top:6px"><input id="code" maxlength="6" placeholder="ex. KPCSJ1" style="font:inherit;font-size:18px;padding:10px;border:1px solid var(--line);border-radius:12px;width:160px;text-transform:uppercase;letter-spacing:2px"> <button class="ghost" id="usecode" style="padding:10px 14px">Utiliser</button></div></div>
   <div class="foot" style="margin-top:0"><button id="save">${first?'Commencer':'Enregistrer'}</button></div>
+  <div class="src" style="margin-top:22px;padding-top:14px;border-top:1px solid var(--line)"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
   ${first?'<div class="foot" style="margin-top:8px"><button class="ghost" id="skip">Plus tard, sans classement</button></div>':''}
   </div>`;
   const q=s=>app.querySelector(s);
   q('#rnd').onclick=()=>{q('#nick').value=randomNick()};
+  q('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});S.pend=0;LS.set('cv_pend',0);toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
   q('#havecode').onclick=()=>{q('#codebox').style.display='block';q('#code').focus()};
   q('#usecode').onclick=()=>{const c=q('#code').value.trim().toUpperCase(); if(!/^[A-Z0-9]{6}$/.test(c)){toast('Code : 6 lettres/chiffres');return} me.id=c; q('#codebox').style.display='none'; toast('Code '+c+' utilisé — enregistrez'); app.querySelector('b[style*=letter-spacing]').textContent=c};
   q('#save').onclick=()=>{const nick=q('#nick').value.trim(), cls=''; if(!nick){toast('Choisissez un pseudo');return} S.me={id:me.id,nick,cls};LS.set('cv_me',S.me);home();if(S.pend>0)sendScore()};
@@ -197,7 +199,6 @@ function home(){
     <button class="tile" data-m="review" ${due?'':'disabled'}><b>🔁 Réviser</b><span>${due} mots dus aujourd'hui<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="list"><b>📋 Liste</b><span>tous les mots du thème</span></button>
   </div>
-  <div class="src"><span>Progression enregistrée sur ce téléphone</span><button class="ghost" id="reset">Réinitialiser</button></div>
   <div class="card" style="margin-top:18px;padding:14px 16px;font-size:13px;color:var(--mute);line-height:1.55">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" id="howt"><b style="color:var(--ink)">💡 Comment utiliser l'appli</b><span>▼</span></div>
     <ol id="howb" style="margin:8px 0 0;padding-left:18px;display:none">
@@ -230,7 +231,6 @@ function home(){
   app.querySelector('#me').onclick=()=>profileView(false);
   app.querySelector('#abt').onclick=()=>{const b=app.querySelector('#abb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#abt span').textContent=v?'▲':'▼'};
   app.querySelector('#howt').onclick=()=>{const b=app.querySelector('#howb'),v=b.style.display==='none';b.style.display=v?'':'none';app.querySelector('#howp').style.display=v?'':'none';app.querySelector('#howt span').textContent=v?'▲':'▼'};
-  app.querySelector('#reset').onclick=(e)=>{const b=e.currentTarget; if(b.dataset.arm){S.prog={};LS.set('cv_prog',{});toast('Progression effacée');home()} else {b.dataset.arm='1';b.textContent='Confirmer ?';b.classList.add('ko');setTimeout(()=>{delete b.dataset.arm;b.textContent='Réinitialiser';b.classList.remove('ko')},3000)}};
 }
 
 let Q={items:[],i:0,ok:0,mode:''};
