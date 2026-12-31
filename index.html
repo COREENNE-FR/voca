@@ -219,8 +219,7 @@ function home(){
   <div class="grid">
         <button class="tile" data-m="list" style="grid-column:1/-1"><b>📋 Liste</b><span>tous les mots du thème</span></button>
     <button class="tile" data-m="flashpick" style="grid-column:1/-1"><b>🃏 Flashcards</b><span>trier : je sais = acquis<br>je sais +1 / pas encore +1</span></button>
-    <button class="tile" data-m="quiz"><b>✅ Quiz 🇰🇷 → 🇫🇷</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
-    <button class="tile" data-m="quizr"><b>✅ Quiz 🇫🇷 → 🇰🇷</b><span>choix multiple<br>bonne +3 / fausse +1</span></button>
+    <button class="tile" data-m="quizpick" style="grid-column:1/-1"><b>✅ Quiz</b><span>choix multiple 🇰🇷 → 🇫🇷 ou 🇫🇷 → 🇰🇷<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="guide"><b>✍️ Expressions</b><span>compléter la collocation<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="review" ${due?'':'disabled'}><b>🔁 Réviser</b><span>${due} mots dus aujourd'hui<br>bonne +3 / fausse +1</span></button>
     <button class="tile" data-m="rank" style="grid-column:1/-1;background:#fff8e1;border-color:#f1dd9a"><b>🏆 Classement</b><span>le top de la semaine</span></button>
@@ -285,6 +284,7 @@ function start(mode){
   else if(mode==='flash') items=shuffle(newItems()).slice(0,10);
   else if(mode==='list') return list();
   else if(mode==='flashpick') return flashPick();
+  else if(mode==='quizpick') return quizPick();
   else if(mode==='flashr'){ const due=shuffle(dueItems()); const seen=shuffle(deck().filter(x=>P(x).lv>0&&!due.includes(x))).sort((a,b)=>P(a).lv-P(b).lv); items=[...due,...seen].slice(0,10); mode='flash' }
   else if(mode==='flashm'){ const due=shuffle(dueItems()), nw=shuffle(newItems()); items=shuffle([...due.slice(0,5),...nw.slice(0,10-Math.min(5,due.length))]).slice(0,10); mode='flash' }
   else if(mode==='rank') return rankView('week');
@@ -299,6 +299,16 @@ function step(){
   let m = Q.mode==='review' ? (Math.random()<0.5?'quiz':'guide') : Q.mode;
   if(Q.mode==='daily'){ const p=P(it); m = p.lv===0&&!(Q.rq&&Q.rq[key(it.g,it.no)]) ? 'flash' : (Math.random()<0.5?'quiz':'guide'); }
   if(m==='flash') flash(it); else if(m==='quiz') quiz(it,false); else if(m==='quizr') quiz(it,true); else if(m==='guide'&&gdMatch(it)) guide(it); else quiz(it,false);
+}
+function quizPick(){
+  app.innerHTML=head(TITLES.quizpick)+`
+  <h2>Sens</h2>
+  <div class="grid">
+    <button class="tile" data-m="quiz" style="text-align:center"><b>🇰🇷 → 🇫🇷</b><span>je vois le coréen, je choisis le sens</span></button>
+    <button class="tile" data-m="quizr" style="text-align:center"><b>🇫🇷 → 🇰🇷</b><span>je vois le français, je choisis le mot</span></button>
+  </div>`;
+  app.querySelector('#back').onclick=home;
+  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
 function flashPick(){
   const nw=newItems().length, due=dueItems().length, seen=deck().filter(x=>P(x).last).length;
@@ -319,7 +329,7 @@ function flashPick(){
   app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>start(b.dataset.m));
 }
 function ctxLabel(){return (S.grade===0?'Tous niveaux':'Niveau '+S.grade)+' · '+(S.topic==='전체'?'Tous thèmes':(TOPIC_FR[S.topic]||S.topic))}
-const TITLES={daily:'🎯 Session du jour',list:'📋 Liste',flash:'🃏 Flashcards',flashpick:'🃏 Flashcards',flashr:'🃏 Flashcards',flashm:'🃏 Flashcards',quiz:'✅ Quiz 🇰🇷 → 🇫🇷',quizr:'✅ Quiz 🇫🇷 → 🇰🇷',guide:'✍️ Expressions',review:'🔁 Réviser',rank:'🏆 Classement'};
+const TITLES={daily:'🎯 Session du jour',quizpick:'✅ Quiz',list:'📋 Liste',flash:'🃏 Flashcards',flashpick:'🃏 Flashcards',flashr:'🃏 Flashcards',flashm:'🃏 Flashcards',quiz:'✅ Quiz 🇰🇷 → 🇫🇷',quizr:'✅ Quiz 🇫🇷 → 🇰🇷',guide:'✍️ Expressions',review:'🔁 Réviser',rank:'🏆 Classement'};
 function head(title,right){window.scrollTo(0,0);return `<div class="top"><button class="back" id="back">‹ Accueil</button><span>${right||''}</span></div><div style="display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 10px"><b style="font-size:18px">${title}</b><span class="sub">${esc(ctxLabel())}</span></div>`}
 function shell(inner){app.innerHTML=head(Q.title||'',`<span class="pill" id="spts" style="color:var(--p);font-weight:700">${Q.pts||0} pts</span> <span class="pill">${Q.i+1} / ${Q.items.length}</span>`)+inner;app.querySelector('#back').onclick=()=>{sendScore();home()}}
 function flash(it){
@@ -330,9 +340,11 @@ function flash(it){
   <div class="foot" id="rate"><button class="ko" id="no">Pas encore</button><button class="ok" id="yes">Je sais</button></div>
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   const fc=app.querySelector('#fc');
-  const flip=()=>{ if(flipped)return; flipped=true; fc.innerHTML=`<div class="word" style="font-size:30px">${esc(it.w)} ${spk(it.w)}</div><div class="fr">${esc(it.fr)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)} ${spk(it.gd,'font-size:18px')}</div><div class="f">${esc(it.gf)}</div></div>`:''}`; wireSpk(); if(rev&&S.tts) speak(it.w) };
+  const frontHtml=front+`<div class="hint">Touchez pour voir la réponse</div>`;
+  const backHtml=()=>`<div class="word" style="font-size:30px">${esc(it.w)} ${spk(it.w)}</div><div class="fr">${esc(it.fr)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)} ${spk(it.gd,'font-size:18px')}</div><div class="f">${esc(it.gf)}</div></div>`:''}<div class="hint">Touchez pour retourner</div>`;
+  const flip=()=>{ flipped=!flipped; fc.innerHTML=flipped?backHtml():frontHtml; wireSpk(); if(flipped&&rev&&S.tts) speak(it.w) };
   fc.onclick=flip; wireSpk(); if(!rev&&S.tts) speak(it.w);
-  const rate=good=>{ rated=good; mark(it,good,1); if(good)Q.ok++; flip(); app.querySelector('#rate').style.display='none'; app.querySelector('#next').style.display='flex'; };
+  const rate=good=>{ rated=good; mark(it,good,1); if(good)Q.ok++; if(!flipped) flip(); app.querySelector('#rate').style.display='none'; app.querySelector('#next').style.display='flex'; };
   app.querySelector('#yes').onclick=()=>rate(true);
   app.querySelector('#no').onclick=()=>rate(false);
   app.querySelector('#nx').onclick=()=>{Q.i++;step()};
