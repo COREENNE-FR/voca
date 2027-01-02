@@ -357,7 +357,7 @@ function quiz(it,rev){
     app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(rev?opts[i].fr:opts[i].w)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
     if(it.gd) b.insertAdjacentHTML('afterend','');
-    const card=app.querySelector('.card'); card.insertAdjacentHTML('beforeend',`<div class="guide inl"><div class="k">${esc(it.gd||it.w)}</div><div class="f">${esc(it.gf||it.fr)}</div></div>`);
+    const cx=app.querySelector('#ctx'); if(cx){ cx.classList.add('inl'); cx.insertAdjacentHTML('beforeend',`<div class="f" style="font-size:${rev?20:17}px">${esc(rev?it.gd:it.gf)}</div>`); } else { app.querySelector('.card').insertAdjacentHTML('beforeend',`<div class="guide inl"><div class="k">${esc(it.w)}</div><div class="f">${esc(it.fr)}</div></div>`); }
     app.querySelector('#next').style.display='flex';
   });
   wireSpk(); if(!rev&&S.tts) speak(it.w);
