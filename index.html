@@ -46,7 +46,7 @@ h2{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600;text-trans
 .hint{color:var(--mute);font-size:13px;margin-top:14px}
 .opts{display:grid;gap:10px;margin-top:14px}
 .opt{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;font-size:18px;color:var(--ink);font-weight:500}
-.opt .tr{display:block;font-size:14px;font-weight:400;opacity:.7;margin-top:3px}
+.opt .tr{font-size:15px;font-weight:400;opacity:.7;margin-left:8px}
 .opt.good{border-color:var(--ok);background:#eaf7f1}.opt.bad{border-color:var(--ko);background:#fdeef0}
 .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:13px;color:var(--mute)}
 .pill{background:#fff;border:1px solid var(--line);border-radius:99px;padding:4px 10px}
@@ -353,7 +353,7 @@ function quiz(it,rev){
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const o=opts[+b.dataset.i], good=o===it;
-    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">'+esc(rev?opts[i].fr:opts[i].w)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
+    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(rev?opts[i].fr:opts[i].w)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
     if(it.gd) b.insertAdjacentHTML('afterend','');
     const card=app.querySelector('.card'); card.insertAdjacentHTML('beforeend',`<div class="guide"><div class="k">${esc(it.gd||it.w)}</div><div class="f">${esc(it.gf||it.fr)}</div></div>`);
@@ -370,7 +370,7 @@ function guide(it){
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const o=opts[+b.dataset.i], good=o===it;
-    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">'+esc(opts[i].fr)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
+    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(opts[i].fr)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
     app.querySelector('.word').innerHTML=esc(it.gd)+' '+spk(it.gd,'font-size:18px'); wireSpk(); if(S.tts) speak(it.gd);
     const g=app.querySelector('#gf'); g.textContent=it.gf+' — '+it.w+' : '+it.fr; g.style.display='block';
