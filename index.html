@@ -366,14 +366,14 @@ function quiz(it,rev){
 function guide(it){
   const blank=it.gd.replace(gdMatch(it),'＿＿');
   const opts=shuffle([it,...distractors(it,3,'w')]);
-  shell(`<div class="card"><div class="pos">Complétez l'expression</div><div class="word" style="font-size:30px;margin-top:6px">${esc(blank)} <span class="hid">${spk(it.gd,'font-size:18px')}</span></div><div class="fr hid" id="gf" style="font-size:20px;margin-top:8px">${esc(it.gf)}</div></div>
+  shell(`<div class="card"><div class="pos">Complétez l'expression</div><div class="word" style="font-size:30px;margin-top:6px"><span id="gw">${esc(blank)}</span> <span class="hid">${spk(it.gd,'font-size:18px')}</span> <span class="fr hid" style="display:inline;font-size:20px;margin:0 0 0 6px">${esc(it.gf)}</span></div></div>
   <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o.w)}<span class="tr hid">· ${esc(o.fr)}</span></button>`).join('')}</div>
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const o=opts[+b.dataset.i], good=o===it;
     app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
-    app.querySelector('.word').innerHTML=esc(it.gd)+' '+spk(it.gd,'font-size:18px'); wireSpk(); if(S.tts) speak(it.gd);
+    app.querySelector('#gw').textContent=it.gd; wireSpk(); if(S.tts) speak(it.gd);
     app.querySelectorAll('.hid').forEach(x=>x.classList.remove('hid'));
     app.querySelector('#next').style.display='flex';
   });
