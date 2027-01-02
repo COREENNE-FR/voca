@@ -374,7 +374,7 @@ function guide(it){
     app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(opts[i].fr)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
     app.querySelector('.word').innerHTML=esc(it.gd)+' '+spk(it.gd,'font-size:18px'); wireSpk(); if(S.tts) speak(it.gd);
-    const g=app.querySelector('#gf'); g.textContent=it.gf+' — '+it.w+' : '+it.fr; g.style.display='block';
+    const g=app.querySelector('#gf'); g.textContent=it.gf; g.style.display='block';
     app.querySelector('#next').style.display='flex';
   });
   app.querySelector('#nx').onclick=()=>{Q.i++;step()};
