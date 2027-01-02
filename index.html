@@ -43,6 +43,7 @@ h2{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600;text-trans
 .fr{font-size:28px;font-weight:700;color:var(--p)}
 .guide{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);width:100%}
 .guide .k{font-size:20px;font-weight:600}.guide .f{color:var(--mute);margin-top:2px}
+.guide.inl .k,.guide.inl .f{display:inline}.guide.inl .f{margin:0 0 0 8px}.guide.inl .f::before{content:'· '}
 .hint{color:var(--mute);font-size:13px;margin-top:14px}
 .opts{display:grid;gap:10px;margin-top:14px}
 .opt{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;text-align:left;font-size:18px;color:var(--ink);font-weight:500}
@@ -331,7 +332,7 @@ function flash(it){
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   const fc=app.querySelector('#fc');
   const frontHtml=front+`<div class="hint">Touchez pour voir la réponse</div>`;
-  const backHtml=()=>`<div class="word" style="font-size:30px">${esc(it.w)} ${spk(it.w)}</div><div class="fr">${esc(it.fr)}</div>${it.gd?`<div class="guide"><div class="k">${esc(it.gd)} ${spk(it.gd,'font-size:18px')}</div><div class="f">${esc(it.gf)}</div></div>`:''}<div class="hint">Touchez pour retourner</div>`;
+  const backHtml=()=>`<div class="word" style="font-size:30px">${esc(it.w)} ${spk(it.w)}</div><div class="fr">${esc(it.fr)}</div>${it.gd?`<div class="guide inl"><div class="k">${esc(it.gd)} ${spk(it.gd,'font-size:18px')}</div><div class="f">${esc(it.gf)}</div></div>`:''}<div class="hint">Touchez pour retourner</div>`;
   const flip=()=>{ flipped=!flipped; fc.innerHTML=flipped?backHtml():frontHtml; wireSpk(); if(flipped&&rev&&S.tts) speak(it.w) };
   fc.onclick=flip; wireSpk(); if(!rev&&S.tts) speak(it.w);
   const rate=good=>{ rated=good; mark(it,good,1); if(good)Q.ok++; if(!flipped) flip(); app.querySelector('#rate').style.display='none'; app.querySelector('#next').style.display='flex'; };
@@ -356,7 +357,7 @@ function quiz(it,rev){
     app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(rev?opts[i].fr:opts[i].w)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
     if(it.gd) b.insertAdjacentHTML('afterend','');
-    const card=app.querySelector('.card'); card.insertAdjacentHTML('beforeend',`<div class="guide"><div class="k">${esc(it.gd||it.w)}</div><div class="f">${esc(it.gf||it.fr)}</div></div>`);
+    const card=app.querySelector('.card'); card.insertAdjacentHTML('beforeend',`<div class="guide inl"><div class="k">${esc(it.gd||it.w)}</div><div class="f">${esc(it.gf||it.fr)}</div></div>`);
     app.querySelector('#next').style.display='flex';
   });
   wireSpk(); if(!rev&&S.tts) speak(it.w);
