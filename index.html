@@ -43,6 +43,7 @@ h2{font-size:15px;margin:18px 0 6px;color:var(--mute);font-weight:600;text-trans
 .fr{font-size:28px;font-weight:700;color:var(--p)}
 .guide{margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);width:100%}
 .guide .k{font-size:20px;font-weight:600}.guide .f{color:var(--mute);margin-top:2px}
+.hid{visibility:hidden}
 .guide.inl .k,.guide.inl .f{display:inline}.guide.inl .f{margin:0 0 0 8px}.guide.inl .f::before{content:'· '}
 .hint{color:var(--mute);font-size:13px;margin-top:14px}
 .opts{display:grid;gap:10px;margin-top:14px}
@@ -349,15 +350,14 @@ function quiz(it,rev){
   const field=rev?'w':'fr', prompt=rev?it.fr:it.w;
   const opts=shuffle([it,...distractors(it,3,field)]);
   const ctx=rev?it.gf:it.gd;
-  shell(`<div class="card"><div class="word" style="font-size:${rev?30:40}px">${esc(prompt)}${rev?'':' '+spk(it.w)}</div><div class="pos">${rev?'Quel est le mot coréen ?':esc(it.pos)+' · '+esc(it.nat)}</div>${ctx?`<div class="guide" id="ctx"><div class="k" style="font-size:${rev?17:20}px">${esc(ctx)}</div></div>`:''}</div>
-  <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o[field])}</button>`).join('')}</div>
+  shell(`<div class="card"><div class="word" style="font-size:${rev?30:40}px">${esc(prompt)}${rev?'':' '+spk(it.w)}</div><div class="pos">${rev?'Quel est le mot coréen ?':esc(it.pos)+' · '+esc(it.nat)}</div>${ctx?`<div class="guide inl" id="ctx"><div class="k" style="font-size:${rev?17:20}px">${esc(ctx)}</div><div class="f hid" style="font-size:${rev?20:17}px">${esc(rev?it.gd:it.gf)}</div></div>`:`<div class="guide inl hid" id="ctx"><div class="k">${esc(it.w)}</div><div class="f">${esc(it.fr)}</div></div>`}</div>
+  <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o[field])}<span class="tr hid">· ${esc(rev?o.fr:o.w)}</span></button>`).join('')}</div>
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const o=opts[+b.dataset.i], good=o===it;
-    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(rev?opts[i].fr:opts[i].w)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
+    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
-    if(it.gd) b.insertAdjacentHTML('afterend','');
-    const cx=app.querySelector('#ctx'); if(cx){ cx.classList.add('inl'); cx.insertAdjacentHTML('beforeend',`<div class="f" style="font-size:${rev?20:17}px">${esc(rev?it.gd:it.gf)}</div>`); } else { app.querySelector('.card').insertAdjacentHTML('beforeend',`<div class="guide inl"><div class="k">${esc(it.w)}</div><div class="f">${esc(it.fr)}</div></div>`); }
+    app.querySelectorAll('.hid').forEach(x=>x.classList.remove('hid'));
     app.querySelector('#next').style.display='flex';
   });
   wireSpk(); if(!rev&&S.tts) speak(it.w);
@@ -366,15 +366,15 @@ function quiz(it,rev){
 function guide(it){
   const blank=it.gd.replace(gdMatch(it),'＿＿');
   const opts=shuffle([it,...distractors(it,3,'w')]);
-  shell(`<div class="card"><div class="pos">Complétez l'expression</div><div class="word" style="font-size:30px;margin-top:6px">${esc(blank)}</div><div class="fr" id="gf" style="font-size:20px;margin-top:8px;display:none"></div></div>
-  <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o.w)}</button>`).join('')}</div>
+  shell(`<div class="card"><div class="pos">Complétez l'expression</div><div class="word" style="font-size:30px;margin-top:6px">${esc(blank)} <span class="hid">${spk(it.gd,'font-size:18px')}</span></div><div class="fr hid" id="gf" style="font-size:20px;margin-top:8px">${esc(it.gf)}</div></div>
+  <div class="opts">${opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o.w)}<span class="tr hid">· ${esc(o.fr)}</span></button>`).join('')}</div>
   <div class="foot" id="next" style="display:none"><button id="nx">Suivant →</button></div>`);
   app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
     const o=opts[+b.dataset.i], good=o===it;
-    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; x.insertAdjacentHTML('beforeend','<span class="tr">· '+esc(opts[i].fr)+'</span>'); if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
+    app.querySelectorAll('.opt').forEach((x,i)=>{x.disabled=true; if(opts[i]===it)x.classList.add('good'); else if(x===b&&!good)x.classList.add('bad')});
     mark(it,good); if(good)Q.ok++;
     app.querySelector('.word').innerHTML=esc(it.gd)+' '+spk(it.gd,'font-size:18px'); wireSpk(); if(S.tts) speak(it.gd);
-    const g=app.querySelector('#gf'); g.textContent=it.gf; g.style.display='block';
+    app.querySelectorAll('.hid').forEach(x=>x.classList.remove('hid'));
     app.querySelector('#next').style.display='flex';
   });
   app.querySelector('#nx').onclick=()=>{Q.i++;step()};
